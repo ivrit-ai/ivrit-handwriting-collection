@@ -1,0 +1,20 @@
+# Core Framework
+Flask==3.0.0
+Werkzeug==3.0.1
+
+# Image Processing
+Pillow==10.1.0
+pillow-heif==0.13.0
+
+# PDF Processing
+PyPDF2==3.0.1
+
+# Form Validation and CSRF Protection
+Flask-WTF==1.2.1
+WTForms==3.1.1
+
+# File Type Detection (Windows-compatible)
+python-magic-bin==0.4.14
+
+# Utilities
+python-dateutil==2.8.2

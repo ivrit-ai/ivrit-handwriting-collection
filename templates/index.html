@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}העלאת כתב יד עברי - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="upload-page">
+    <!-- Introduction -->
+    <section class="intro-section">
+        <h2>שלום וברוכים הבאים!</h2>
+        <p class="intro-text">
+            עזרו לנו לשפר את טכנולוגיית זיהוי כתב יד עברי (OCR/HTR) על ידי תרומת תמונות של דפים בכתב יד.
+            התרומה שלכם תשמש לאימון מודלים פתוחים שיעזרו לכולם.
+        </p>
+    </section>
+
+    <!-- Content Guidelines -->
+    <section class="guidelines-section">
+        <h3>🗒️ הנחיות</h3>
+        <div class="guidelines-content">
+            <div class="guideline-item">
+                <strong>מה להעלות:</strong>
+                <p>צלמו או סרקו דפים שלמים בכתב יד עברי - מחברות, מכתבים, מתכונים, הערות, טפסים</p>
+            </div>
+
+            <div class="guideline-item">
+                <strong>כמות מומלצת:</strong>
+                <p>10-20 דפים לכל כותב (אך גם עמוד אחד עוזר!)</p>
+            </div>
+
+            <div class="guideline-item">
+                <strong>איכות התמונה:</strong>
+                <ul>
+                    <li>תאורה טובה וברורה</li>
+                    <li>הדף שטוח (ככל האפשר)</li>
+                    <li>תמונה חדה ובפוקוס</li>
+                    <li>הדף המלא נראה בתמונה</li>
+                </ul>
+            </div>
+
+            <div class="guideline-item warning">
+                <strong>⚠️ חשוב:</strong>
+                <p>אל תעלו מידע רגיש או אישי (מספרי תעודת זהות, מספרי חשבון בנק, וכו')</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Upload Area -->
+    <section class="upload-section">
+        <h3>📤 העלאת קבצים</h3>
+
+        <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" id="uploadForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <!-- File Upload Area -->
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📸</div>
+                <p class="upload-text">לגרור קבצים לכאן או ללחוץ לבחירת קבצים</p>
+                <p class="upload-formats">JPG, PNG, HEIC, PDF (עד 100 MB לקובץ)</p>
+
+                <!-- Hidden file input for desktop -->
+                <input type="file"
+                       id="fileInput"
+                       name="files[]"
+                       accept=".jpg,.jpeg,.png,.heic,.pdf,image/*,application/pdf"
+                       multiple
+                       style="display: none;">
+
+                <!-- Camera capture for mobile -->
+                <input type="file"
+                       id="cameraInput"
+                       name="files[]"
+                       accept="image/*"
+                       capture="environment"
+                       multiple
+                       style="display: none;">
+            </div>
+
+            <!-- File Buttons -->
+            <div class="upload-buttons">
+                <button type="button" class="btn btn-secondary" id="selectFilesBtn">
+                    📁 לבחור קבצים
+                </button>
+                <button type="button" class="btn btn-secondary mobile-only" id="cameraBtn">
+                    📷 לצלם עם המצלמה
+                </button>
+            </div>
+
+            <!-- File Preview List -->
+            <div id="filePreview" class="file-preview" style="display: none;">
+                <h4>קבצים שנבחרו:</h4>
+                <ul id="fileList"></ul>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="continueBtn" disabled>
+                    להמשיך למילוי פרטים ←
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Additional Info -->
+    <section class="info-section">
+        <h3>ℹ️ מידע נוסף</h3>
+        <p>
+            כל התמונות והמידע נאספים באופן אנונימי ומשוחררים תחת
+            <a href="{{ license_url }}" target="_blank" rel="noopener">רישיון ivrit.ai </a>.
+        </p>
+        <p>
+            נשמח אם תשתפו את הפרויקט עם חברים ומשפחה שכותבים בכתב יד!
+        </p>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // File upload UI handling is in static/js/upload.js
+</script>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}תודה! - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="confirmation-page">
+    <!-- Success Icon -->
+    <div class="success-icon">
+        ✅
+    </div>
+
+    <!-- Thank You Message -->
+    <section class="thank-you-section">
+        <h2>תודה רבה על תרומתך!</h2>
+        <p class="confirmation-text">
+            ההגשה שלך נקלטה בהצלחה. {{ file_count }} קבצים נשמרו במערכת.
+        </p>
+    </section>
+
+    <!-- Submission Details -->
+    <section class="submission-details">
+        <div class="detail-box">
+            <p><strong>מספר הגשה:</strong></p>
+            <p class="submission-id">{{ submission_uuid }}</p>
+        </div>
+    </section>
+
+    <!-- Next Steps -->
+    <section class="next-steps">
+        <h3>מה הלאה?</h3>
+        <div class="next-steps-content">
+            <p>
+                🎯 התמונות שלך יעזרו לאמן מודלים של זיהוי כתב יד עברי שיהיו זמינים לכולם
+            </p>
+            <p>
+                👥 עזור לנו להגיע ליותר אנשים - שתף את הפרויקט עם חברים ומשפחה שכותבים בכתב יד!
+            </p>
+            <p>
+                📱 רוצה להישאר מעודכן? הצטרף לקבוצת ה-WhatsApp שלנו לעדכונים על הפרויקט
+            </p>
+        </div>
+    </section>
+
+    <!-- Actions -->
+    <div class="confirmation-actions">
+        <a href="{{ url_for('index') }}" class="btn btn-primary">
+            להגשה נוספת →
+        </a>
+        <a href="{{ license_url }}" target="_blank" class="btn btn-secondary">
+            קרא עוד על הרישיון
+        </a>
+    </div>
+
+    <!-- Additional Info -->
+    <section class="info-box">
+        <p class="info-text">
+            💡 <strong>טיפ:</strong> יש לך עוד מחברות או מסמכים בכתב יד?
+            כל תרומה נוספת עוזרת! אנחנו מעודדים העלאה של 10-20 דפים לכל כותב.
+        </p>
+    </section>
+</div>
+{% endblock %}

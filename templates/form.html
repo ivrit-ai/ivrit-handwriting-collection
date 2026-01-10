@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}מילוי פרטים - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <!-- Progress indicator -->
+    <div class="progress-indicator">
+        <span class="step completed">1. העלאה</span>
+        <span class="step active">2. מילוי פרטים</span>
+        <span class="step">3. סיום</span>
+    </div>
+
+    <!-- Files summary -->
+    <section class="files-summary">
+        <h2>✅ {{ file_count }} קבצים הועלו בהצלחה</h2>
+        <p class="summary-text">כעת, אנא מלא את הפרטים הבאים על כתב היד:</p>
+    </section>
+
+    <!-- Metadata Form -->
+    <form action="{{ url_for('submit') }}" method="POST" id="metadataForm" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- Re-include files (they need to be submitted again) -->
+        {% for filename in file_names %}
+        <input type="hidden" name="file_names[]" value="{{ filename }}">
+        {% endfor %}
+
+        <!-- Hidden file inputs to re-upload files -->
+        <div style="display: none;">
+            <input type="file" name="files[]" id="hiddenFiles" multiple>
+        </div>
+
+        <div class="form-section">
+            <!-- Decade Written -->
+            <div class="form-group">
+                <label for="decade_written" class="required">באיזה עשור נכתב הטקסט?</label>
+                <select name="decade_written" id="decade_written" required>
+                    <option value="">בחר עשור...</option>
+                    <option value="after_2020">אחרי 2020</option>
+                    <option value="2010_2020">2010-2020</option>
+                    <option value="2000_2010">2000-2010</option>
+                    <option value="1990_2000">1990-2000</option>
+                    <option value="1980_1990">1980-1990</option>
+                    <option value="1970_1980">1970-1980</option>
+                    <option value="1960_1970">1960-1970</option>
+                    <option value="1950_earlier">1950 ומוקדם יותר</option>
+                </select>
+            </div>
+
+            <!-- Writer Age Range -->
+            <div class="form-group">
+                <label for="writer_age_range" class="required">מה היה גיל הכותב בזמן הכתיבה?</label>
+                <select name="writer_age_range" id="writer_age_range" required>
+                    <option value="">בחר טווח גיל...</option>
+                    <option value="under_10">מתחת ל-10</option>
+                    <option value="10_20">10-20</option>
+                    <option value="20_30">20-30</option>
+                    <option value="30_40">30-40</option>
+                    <option value="40_50">40-50</option>
+                    <option value="50_60">50-60</option>
+                    <option value="60_70">60-70</option>
+                    <option value="70_80">70-80</option>
+                    <option value="over_80">מעל 80</option>
+                </select>
+            </div>
+
+            <!-- Writer Gender -->
+            <div class="form-group">
+                <label for="writer_gender" class="required">מין הכותב:</label>
+                <select name="writer_gender" id="writer_gender" required>
+                    <option value="">בחר...</option>
+                    <option value="male">זכר</option>
+                    <option value="female">נקבה</option>
+                    <option value="other">אחר</option>
+                </select>
+            </div>
+
+            <!-- Native Language -->
+            <div class="form-group">
+                <label for="native_language" class="required">שפת אם של הכותב:</label>
+                <select name="native_language" id="native_language" required>
+                    <option value="">בחר שפה...</option>
+                    <option value="hebrew">עברית</option>
+                    <option value="other">אחרת</option>
+                </select>
+            </div>
+
+            <!-- Legibility Score -->
+            <div class="form-group">
+                <label for="legibility_score" class="required">
+                    עד כמה הכתב קריא? (1 = קשה מאוד לקרוא, 10 = ברור מאוד)
+                </label>
+                <div class="slider-container">
+                    <input type="range"
+                           name="legibility_score"
+                           id="legibility_score"
+                           min="1"
+                           max="10"
+                           value="5"
+                           required>
+                    <div class="slider-value">
+                        <span id="legibilityValue">5</span>
+                    </div>
+                </div>
+                <div class="slider-labels">
+                    <span>קשה לקרוא</span>
+                    <span>ברור מאוד</span>
+                </div>
+            </div>
+
+            <!-- Additional Notes (Optional) -->
+            <div class="form-group">
+                <label for="additional_notes">הערות נוספות (אופציונלי):</label>
+                <textarea name="additional_notes"
+                          id="additional_notes"
+                          rows="3"
+                          placeholder="למשל: סוג הכתב, תקופה מדויקת יותר, הערות על איכות הכתיבה..."></textarea>
+            </div>
+
+            <!-- Consent -->
+            <div class="form-group consent-group">
+                <label class="checkbox-label required">
+                    <input type="checkbox" name="consent_given" id="consent_given" required>
+                    <span class="checkbox-text">
+                        אני מאשר/ת שהתמונות שהעליתי עשויות לשמש למחקר ופיתוח,
+                        כולל אימון מודלים של OCR/HTR, תחת
+                        <a href="{{ license_url }}" target="_blank" rel="noopener">רישיון ivrit.ai</a>
+                    </span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" onclick="window.history.back()">
+                ← חזרה
+            </button>
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+                שלח את ההגשה →
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Update legibility slider value display
+    const slider = document.getElementById('legibility_score');
+    const valueDisplay = document.getElementById('legibilityValue');
+
+    slider.addEventListener('input', function() {
+        valueDisplay.textContent = this.value;
+    });
+
+    // Form validation is handled in static/js/validation.js
+
+    // Store uploaded files in hidden input
+    // This is a workaround - in production, use session storage or temp files
+    document.addEventListener('DOMContentLoaded', function() {
+        // Files are already uploaded in the previous step
+        // The backend will handle re-uploading them
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}שגיאה - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="error-page">
+    <!-- Error Icon -->
+    <div class="error-icon">
+        ⚠️
+    </div>
+
+    <!-- Error Message -->
+    <section class="error-section">
+        <h2>אופס! משהו השתבש</h2>
+
+        {% if errors %}
+        <div class="error-list">
+            <p><strong>נמצאו השגיאות הבאות:</strong></p>
+            <ul>
+                {% for error in errors %}
+                <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% else %}
+        <p class="error-text">
+            אירעה שגיאה בלתי צפויה. אנא נסה שוב.
+        </p>
+        {% endif %}
+    </section>
+
+    <!-- Help Section -->
+    <section class="help-section">
+        <h3>מה אפשר לעשות?</h3>
+        <ul class="help-list">
+            <li>ודא שהקבצים שלך עומדים בדרישות (JPG, PNG, HEIC, PDF עד 100 MB)</li>
+            <li>בדוק שכל השדות הנדרשים מולאו</li>
+            <li>נסה להעלות פחות קבצים במקביל</li>
+            <li>אם הבעיה נמשכת, נסה שוב מאוחר יותר</li>
+        </ul>
+    </section>
+
+    <!-- Actions -->
+    <div class="error-actions">
+        <button onclick="window.history.back()" class="btn btn-secondary">
+            ← חזרה
+        </button>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">
+            התחל מחדש
+        </a>
+    </div>
+</div>
+{% endblock %}
