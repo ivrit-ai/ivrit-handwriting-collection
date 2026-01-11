@@ -48,8 +48,42 @@ def temp_db(monkeypatch):
     """Temporary test database"""
     db_fd, db_path = tempfile.mkstemp(suffix=".db")
 
-    # Monkeypatch the database path
-    monkeypatch.setattr("models.submission.DATABASE_FILE", db_path)
+    # Create a temporary schema file
+    schema_fd, schema_path = tempfile.mkstemp(suffix=".sql")
+    with open(schema_path, "w", encoding="utf-8") as f:
+        # Use the actual schema from database/schema.sql
+        schema_content = """
+        CREATE TABLE IF NOT EXISTS submissions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            submission_uuid TEXT UNIQUE NOT NULL,
+            user_email TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            decade_written TEXT NOT NULL,
+            writer_age_range TEXT NOT NULL,
+            writer_gender TEXT NOT NULL,
+            native_language TEXT NOT NULL,
+            legibility_score INTEGER NOT NULL CHECK(legibility_score BETWEEN 1 AND 10),
+            consent_given BOOLEAN NOT NULL DEFAULT 0,
+            additional_notes TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS files (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            submission_id INTEGER NOT NULL,
+            original_filename TEXT NOT NULL,
+            stored_filename TEXT NOT NULL,
+            file_extension TEXT NOT NULL,
+            file_size INTEGER NOT NULL,
+            mime_type TEXT,
+            uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (submission_id) REFERENCES submissions (id)
+        );
+        """
+        f.write(schema_content)
+
+    # Monkeypatch both DATABASE_PATH and SCHEMA_PATH
+    monkeypatch.setattr(config, "DATABASE_PATH", db_path)
+    monkeypatch.setattr(config, "SCHEMA_PATH", schema_path)
 
     # Initialize database
     from models.submission import init_db
@@ -61,6 +95,8 @@ def temp_db(monkeypatch):
     # Cleanup
     os.close(db_fd)
     os.unlink(db_path)
+    os.close(schema_fd)
+    os.unlink(schema_path)
 
 
 @pytest.fixture
@@ -69,9 +105,8 @@ def temp_uploads(monkeypatch, tmp_path):
     uploads_dir = tmp_path / "uploads"
     uploads_dir.mkdir()
 
-    # Monkeypatch the upload directory
-    monkeypatch.setattr("utils.file_handler.UPLOAD_DIR", str(uploads_dir))
-    monkeypatch.setattr(config, "UPLOAD_DIR", str(uploads_dir))
+    # Monkeypatch the upload directory (config uses UPLOAD_FOLDER not UPLOAD_DIR)
+    monkeypatch.setattr(config, "UPLOAD_FOLDER", str(uploads_dir))
 
     yield uploads_dir
 
