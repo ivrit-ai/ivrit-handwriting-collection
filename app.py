@@ -9,6 +9,8 @@ from flask_wtf.csrf import CSRFProtect
 
 import config
 from models.submission import add_file, create_submission, get_submission, init_db
+from routes import auth
+from routes.auth import init_oauth, login_required
 from utils.file_handler import save_uploaded_file, validate_uploaded_file
 from utils.validators import validate_form_data
 
@@ -16,9 +18,17 @@ from utils.validators import validate_form_data
 app = Flask(__name__)
 app.config["SECRET_KEY"] = config.SECRET_KEY
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_FILE_SIZE
+app.config["LICENSE_URL"] = config.LICENSE_URL
 
 # Initialize CSRF protection
 csrf = CSRFProtect(app)
+
+# Initialize Google OAuth (skip if OAuth not configured)
+if config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET:
+    init_oauth(app)
+
+# Register auth blueprint
+app.register_blueprint(auth.bp)
 
 # Initialize database on first run
 try:
@@ -34,6 +44,7 @@ def index():
 
 
 @app.route("/upload", methods=["POST"])
+@login_required
 def upload():
     """Handle file uploads and show metadata form"""
     # Get uploaded files
@@ -81,6 +92,7 @@ def upload():
 
 
 @app.route("/submit", methods=["POST"])
+@login_required
 def submit():
     """Process form submission and save files"""
     # Validate form data
@@ -98,9 +110,12 @@ def submit():
     # Generate submission UUID
     submission_uuid = str(uuid.uuid4())
 
+    # Get user email from session
+    user_email = session.get("user_email")
+
     try:
-        # Create submission record
-        submission_id = create_submission(submission_uuid, request.form)
+        # Create submission record with user email
+        submission_id = create_submission(submission_uuid, user_email, request.form)
 
         # Save each file
         file_index = 0

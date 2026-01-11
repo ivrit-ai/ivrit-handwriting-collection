@@ -4,12 +4,22 @@ Configuration settings for Hebrew Handwriting Collection Application
 import os
 import secrets
 
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
+
 # Base directory
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 # Flask settings
 SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
+FLASK_ENV = os.environ.get("FLASK_ENV", "production")
+
+# Google OAuth settings
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET")
 
 # File upload settings
 MAX_FILE_SIZE = 100 * 1024 * 1024  # 100 MB in bytes

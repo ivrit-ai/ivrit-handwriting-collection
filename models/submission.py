@@ -33,12 +33,13 @@ def init_db():
     print(f"Database initialized at {config.DATABASE_PATH}")
 
 
-def create_submission(submission_uuid, metadata):
+def create_submission(submission_uuid, user_email, metadata):
     """
     Create a new submission record
 
     Args:
         submission_uuid (str): Unique identifier for the submission
+        user_email (str): Email address of the user submitting
         metadata (dict): Form data containing all required fields
 
     Returns:
@@ -50,6 +51,7 @@ def create_submission(submission_uuid, metadata):
             """
             INSERT INTO submissions (
                 submission_uuid,
+                user_email,
                 decade_written,
                 writer_age_range,
                 writer_gender,
@@ -57,10 +59,11 @@ def create_submission(submission_uuid, metadata):
                 legibility_score,
                 consent_given,
                 additional_notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
             (
                 submission_uuid,
+                user_email,
                 metadata.get("decade_written"),
                 metadata.get("writer_age_range"),
                 metadata.get("writer_gender"),

@@ -15,8 +15,18 @@
     <!-- Header -->
     <header class="site-header">
         <div class="container">
-            <h1 class="site-title">איסוף כתב יד עברי</h1>
-            <p class="site-subtitle">לתמיכה באימון מודלים של OCR/HTR</p>
+            <div class="header-content">
+                <div class="header-title">
+                    <h1 class="site-title">איסוף כתב יד עברי</h1>
+                    <p class="site-subtitle">לתמיכה באימון מודלים של OCR/HTR</p>
+                </div>
+                {% if session.get('user_email') %}
+                <div class="user-info">
+                    <span class="user-email">{{ session.get('user_email') }}</span>
+                    <a href="{{ url_for('auth.logout') }}" class="logout-btn">יציאה</a>
+                </div>
+                {% endif %}
+            </div>
         </div>
     </header>
 

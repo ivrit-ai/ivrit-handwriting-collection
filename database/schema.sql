@@ -6,6 +6,9 @@ CREATE TABLE IF NOT EXISTS submissions (
     submission_uuid TEXT UNIQUE NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
+    -- User information
+    user_email TEXT NOT NULL,
+
     -- Metadata fields (all required except additional_notes)
     decade_written TEXT NOT NULL,
     writer_age_range TEXT NOT NULL,
