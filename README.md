@@ -103,6 +103,39 @@ OCR_ivrit/
    python models/submission.py
    ```
 
+### Development Setup (Optional)
+
+For contributing or development, install additional tools:
+
+1. **Install development dependencies**
+   ```bash
+   pip install -r requirements-dev.txt
+   ```
+
+2. **Install pre-commit hooks**
+   ```bash
+   pre-commit install
+   ```
+
+   This will automatically run code formatting and linting before each commit.
+
+3. **Manually run linters**
+   ```bash
+   # Format code with black
+   black .
+
+   # Check and fix code with ruff
+   ruff check . --fix
+
+   # Run all pre-commit hooks manually
+   pre-commit run --all-files
+   ```
+
+**Linting Tools:**
+- **Black**: Code formatter (line length: 100)
+- **Ruff**: Fast Python linter (replaces flake8, isort, pyupgrade)
+- **Pre-commit**: Automatic checks before commits
+
 ## Running the Application
 
 ### Development Server
