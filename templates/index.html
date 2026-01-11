@@ -5,57 +5,35 @@
 {% block content %}
 <div class="upload-page">
     <!-- Introduction -->
-    <section class="intro-section">
-        <h2>שלום וברוכים הבאים!</h2>
+    <section class="intro-section compact">
         <p class="intro-text">
-            עזרו לנו לשפר את טכנולוגיית זיהוי כתב יד עברי (OCR/HTR) על ידי תרומת תמונות של דפים בכתב יד.
-            התרומה שלכם תשמש לאימון מודלים פתוחים שיעזרו לכולם.
+            עזרו לשפר את טכנולוגיית זיהוי כתב יד עברי על ידי העלאת תמונות של דפים בכתב יד.
         </p>
     </section>
 
     <!-- Content Guidelines -->
-    <section class="guidelines-section">
-        <h3>🗒️ הנחיות</h3>
-        <div class="guidelines-content">
-            <div class="guideline-item">
-                <strong>מה להעלות:</strong>
-                <p>צלמו או סרקו דפים שלמים בכתב יד עברי - מחברות, מכתבים, מתכונים, הערות, טפסים</p>
+    <section class="guidelines-section compact">
+        <details class="guidelines-toggle">
+            <summary>📋 הנחיות העלאה</summary>
+            <div class="guidelines-content">
+                <p><strong>מה להעלות:</strong> דפים שלמים בכתב יד עברי - מחברות, מכתבים, מתכונים, הערות</p>
+                <p><strong>כמות מומלצת:</strong> 10-20 דפים לכל כותב</p>
+                <p><strong>איכות:</strong> תאורה טובה, דף שטוח, תמונה חדה</p>
+                <p class="warning-text">⚠️ אל תעלו מידע רגיש או אישי</p>
             </div>
-
-            <div class="guideline-item">
-                <strong>כמות מומלצת:</strong>
-                <p>10-20 דפים לכל כותב (אך גם עמוד אחד עוזר!)</p>
-            </div>
-
-            <div class="guideline-item">
-                <strong>איכות התמונה:</strong>
-                <ul>
-                    <li>תאורה טובה וברורה</li>
-                    <li>הדף שטוח (ככל האפשר)</li>
-                    <li>תמונה חדה ובפוקוס</li>
-                    <li>הדף המלא נראה בתמונה</li>
-                </ul>
-            </div>
-
-            <div class="guideline-item warning">
-                <strong>⚠️ חשוב:</strong>
-                <p>אל תעלו מידע רגיש או אישי (מספרי תעודת זהות, מספרי חשבון בנק, וכו')</p>
-            </div>
-        </div>
+        </details>
     </section>
 
     <!-- Upload Area -->
-    <section class="upload-section">
-        <h3>📤 העלאת קבצים</h3>
-
+    <section class="upload-section compact">
         <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" id="uploadForm">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <!-- File Upload Area -->
-            <div class="upload-area" id="uploadArea">
+            <div class="upload-area compact" id="uploadArea">
                 <div class="upload-icon">📸</div>
-                <p class="upload-text">לגרור קבצים לכאן או ללחוץ לבחירת קבצים</p>
-                <p class="upload-formats">JPG, PNG, HEIC, PDF (עד 100 MB לקובץ)</p>
+                <p class="upload-text">גרור קבצים או לחץ לבחירה</p>
+                <p class="upload-formats">JPG, PNG, HEIC, PDF (עד 100 MB)</p>
 
                 <!-- Hidden file input for desktop -->
                 <input type="file"
@@ -101,14 +79,9 @@
     </section>
 
     <!-- Additional Info -->
-    <section class="info-section">
-        <h3>ℹ️ מידע נוסף</h3>
-        <p>
-            כל התמונות והמידע נאספים באופן אנונימי ומשוחררים תחת
-            <a href="{{ license_url }}" target="_blank" rel="noopener">רישיון ivrit.ai </a>.
-        </p>
-        <p>
-            נשמח אם תשתפו את הפרויקט עם חברים ומשפחה שכותבים בכתב יד!
+    <section class="info-section compact">
+        <p class="info-compact">
+            הגשה אנונימית תחת <a href="{{ license_url }}" target="_blank" rel="noopener">רישיון ivrit.ai</a> • שתפו עם חברים ומשפחה!
         </p>
     </section>
 </div>
