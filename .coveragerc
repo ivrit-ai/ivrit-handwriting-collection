@@ -1,0 +1,18 @@
+[run]
+source = .
+omit =
+    */tests/*
+    */__init__.py
+    */static/*
+    */templates/*
+    */.venv/*
+    */migrations/*
+    */config.py
+
+[report]
+precision = 2
+show_missing = True
+skip_covered = False
+
+[html]
+directory = htmlcov
