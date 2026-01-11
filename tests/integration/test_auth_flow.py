@@ -129,6 +129,29 @@ class TestAuthorizedCallback:
         # Should handle error gracefully
         assert response.status_code in [200, 302, 500]
 
+    @patch("routes.auth.oauth")
+    def test_authorized_callback_fallback_userinfo(self, mock_oauth, client):
+        """Test fallback to fetching userinfo when not in token"""
+        mock_google = MagicMock()
+        # Return token without userinfo field
+        mock_token = {}  # No userinfo in token
+        mock_google.authorize_access_token.return_value = mock_token
+
+        # Mock the fallback get('userinfo') call
+        mock_userinfo_response = MagicMock()
+        mock_userinfo_response.json.return_value = {"email": "fallback@example.com"}
+        mock_google.get.return_value = mock_userinfo_response
+
+        mock_oauth.google = mock_google
+
+        response = client.get("/login/authorized")
+
+        # Should handle fallback and redirect
+        assert response.status_code in [200, 302]
+
+        # Verify get was called for fallback
+        mock_google.get.assert_called_with("userinfo")
+
 
 @pytest.mark.integration
 @pytest.mark.auth

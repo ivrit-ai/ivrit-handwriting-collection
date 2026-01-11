@@ -71,7 +71,63 @@ class TestUploadRoute:
             "/upload", data={"files[]": file}, content_type="multipart/form-data"
         )
         assert response.status_code == 200
-        # Should show error
+        # Should show error message
+        assert (
+            b"error" in response.data.lower()
+            or b"\xd7\xa9\xd7\x92\xd7\x99\xd7\x90\xd7\x94" in response.data
+        )
+
+    def test_upload_route_invalid_file_type(self, auth_client):
+        """Test error with invalid file type"""
+        file = FileStorage(
+            stream=io.BytesIO(b"not an image"),
+            filename="invalid.txt",
+            content_type="text/plain",
+        )
+        response = auth_client.post(
+            "/upload", data={"files[]": file}, content_type="multipart/form-data"
+        )
+        assert response.status_code == 200
+        # Should show error page
+        assert (
+            b"error" in response.data.lower()
+            or b"\xd7\xa9\xd7\x92\xd7\x99\xd7\x90\xd7\x94" in response.data
+        )
+
+    def test_upload_route_oversized_file(self, auth_client, monkeypatch):
+        """Test error with file exceeding size limit"""
+        monkeypatch.setattr("config.MAX_FILE_SIZE", 1024)  # 1KB limit
+        large_data = b"x" * 2048  # 2KB file
+        file = FileStorage(
+            stream=io.BytesIO(large_data),
+            filename="large.jpg",
+            content_type="image/jpeg",
+        )
+        response = auth_client.post(
+            "/upload", data={"files[]": file}, content_type="multipart/form-data"
+        )
+        assert response.status_code == 200
+        # Should show error page
+        assert (
+            b"error" in response.data.lower()
+            or b"\xd7\xa9\xd7\x92\xd7\x99\xd7\x90\xd7\x94" in response.data
+        )
+
+    def test_upload_route_no_valid_files(self, auth_client):
+        """Test error when all files are invalid"""
+        files = [
+            FileStorage(stream=io.BytesIO(b"test1"), filename="test1.txt"),
+            FileStorage(stream=io.BytesIO(b"test2"), filename="test2.exe"),
+        ]
+        response = auth_client.post(
+            "/upload", data={"files[]": files}, content_type="multipart/form-data"
+        )
+        assert response.status_code == 200
+        # Should show error that no valid files found
+        assert (
+            b"error" in response.data.lower()
+            or b"\xd7\xa9\xd7\x92\xd7\x99\xd7\x90\xd7\x94" in response.data
+        )
 
     def test_upload_route_single_file(self, auth_client):
         """Test single file upload"""
@@ -166,6 +222,51 @@ class TestSubmitRoute:
 
         # Should show error
         assert response.status_code == 200
+
+    def test_submit_route_database_error(self, auth_client, temp_db, temp_uploads):
+        """Test graceful error handling when database fails"""
+        from unittest.mock import patch
+
+        img_bytes = create_test_image()
+        file = FileStorage(stream=img_bytes, filename="test.jpg", content_type="image/jpeg")
+        data = VALID_METADATA.copy()
+        data["files[]"] = file
+
+        # Mock database to raise exception
+        with patch("models.submission.create_submission", side_effect=Exception("DB Error")):
+            response = auth_client.post("/submit", data=data, content_type="multipart/form-data")
+
+        # Should handle error gracefully (200 for error page or 302 for redirect)
+        assert response.status_code in [200, 302]
+        if response.status_code == 200:
+            assert (
+                b"error" in response.data.lower()
+                or b"\xd7\xa9\xd7\x92\xd7\x99\xd7\x90\xd7\x94" in response.data
+            )
+
+    def test_submit_route_file_save_error(self, auth_client, temp_db, temp_uploads):
+        """Test graceful error handling when file save fails"""
+        from unittest.mock import patch
+
+        img_bytes = create_test_image()
+        file = FileStorage(stream=img_bytes, filename="test.jpg", content_type="image/jpeg")
+        data = VALID_METADATA.copy()
+        data["files[]"] = file
+
+        # Mock file handler to raise exception
+        with patch(
+            "utils.file_handler.save_uploaded_file",
+            side_effect=Exception("File save error"),
+        ):
+            response = auth_client.post("/submit", data=data, content_type="multipart/form-data")
+
+        # Should handle error gracefully (200 for error page or 302 for redirect)
+        assert response.status_code in [200, 302]
+        if response.status_code == 200:
+            assert (
+                b"error" in response.data.lower()
+                or b"\xd7\xa9\xd7\x92\xd7\x99\xd7\x90\xd7\x94" in response.data
+            )
 
 
 @pytest.mark.integration
