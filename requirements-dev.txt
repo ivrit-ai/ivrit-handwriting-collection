@@ -1,0 +1,4 @@
+# Development dependencies
+ruff==0.1.9
+black==23.12.1
+pre-commit==3.6.0

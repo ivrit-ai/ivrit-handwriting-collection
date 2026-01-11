@@ -3,14 +3,17 @@ File handling utilities for Hebrew Handwriting Collection Application
 """
 import os
 from datetime import datetime
-from werkzeug.utils import secure_filename
-from PIL import Image
+
 import magic
+from PIL import Image
+from werkzeug.utils import secure_filename
+
 import config
 
 # Try to import HEIC support (might not be available on all systems)
 try:
     import pillow_heif
+
     pillow_heif.register_heif_opener()
     HEIC_SUPPORT = True
 except ImportError:
@@ -20,6 +23,7 @@ except ImportError:
 # Try to import PDF support
 try:
     from PyPDF2 import PdfReader
+
     PDF_SUPPORT = True
 except ImportError:
     PDF_SUPPORT = False
@@ -63,7 +67,7 @@ def get_mime_type(file_path):
         return mime.from_file(file_path)
     except Exception as e:
         print(f"Error detecting MIME type: {e}")
-        return 'application/octet-stream'
+        return "application/octet-stream"
 
 
 def create_upload_directory(submission_uuid):
@@ -77,9 +81,9 @@ def create_upload_directory(submission_uuid):
         str: Path to the upload directory
     """
     now = datetime.now()
-    year = now.strftime('%Y')
-    month = now.strftime('%m')
-    day = now.strftime('%d')
+    year = now.strftime("%Y")
+    month = now.strftime("%m")
+    day = now.strftime("%d")
 
     upload_dir = os.path.join(config.UPLOAD_FOLDER, year, month, day)
     os.makedirs(upload_dir, exist_ok=True)
@@ -126,19 +130,19 @@ def save_uploaded_file(file, submission_uuid, file_index):
     mime_type = get_mime_type(file_path)
 
     # Handle HEIC conversion if needed
-    if file_ext in ['.heic', '.heif'] and HEIC_SUPPORT:
+    if file_ext in [".heic", ".heif"] and HEIC_SUPPORT:
         try:
             convert_heic_to_jpg(file_path, upload_dir, submission_uuid, file_index)
         except Exception as e:
             print(f"HEIC conversion failed: {e}")
 
     return {
-        'original_filename': original_filename,
-        'stored_filename': stored_filename,
-        'stored_path': file_path,
-        'file_extension': file_ext,
-        'file_size': file_size,
-        'mime_type': mime_type
+        "original_filename": original_filename,
+        "stored_filename": stored_filename,
+        "stored_path": file_path,
+        "file_extension": file_ext,
+        "file_size": file_size,
+        "mime_type": mime_type,
     }
 
 
@@ -163,21 +167,23 @@ def convert_heic_to_jpg(heic_path, output_dir, submission_uuid, file_index):
         image = Image.open(heic_path)
 
         # Convert RGBA to RGB if needed
-        if image.mode in ('RGBA', 'LA', 'P'):
-            background = Image.new('RGB', image.size, (255, 255, 255))
-            if image.mode == 'P':
-                image = image.convert('RGBA')
-            background.paste(image, mask=image.split()[-1] if image.mode in ('RGBA', 'LA') else None)
+        if image.mode in ("RGBA", "LA", "P"):
+            background = Image.new("RGB", image.size, (255, 255, 255))
+            if image.mode == "P":
+                image = image.convert("RGBA")
+            background.paste(
+                image, mask=image.split()[-1] if image.mode in ("RGBA", "LA") else None
+            )
             image = background
-        elif image.mode != 'RGB':
-            image = image.convert('RGB')
+        elif image.mode != "RGB":
+            image = image.convert("RGB")
 
         # Create output filename
         jpg_filename = f"{submission_uuid}_{file_index}_converted.jpg"
         jpg_path = os.path.join(output_dir, jpg_filename)
 
         # Save as JPG with high quality
-        image.save(jpg_path, 'JPEG', quality=95, optimize=True)
+        image.save(jpg_path, "JPEG", quality=95, optimize=True)
 
         print(f"HEIC converted to JPG: {jpg_path}")
         return jpg_path
@@ -242,19 +248,19 @@ def validate_uploaded_file(file):
         }
     """
     # Check if file exists
-    if not file or file.filename == '':
-        return {'valid': False, 'error': 'לא נבחר קובץ'}
+    if not file or file.filename == "":
+        return {"valid": False, "error": "לא נבחר קובץ"}
 
     # Check file extension
     if not allowed_file(file.filename):
-        return {'valid': False, 'error': f'סוג קובץ לא נתמך: {file.filename}'}
+        return {"valid": False, "error": f"סוג קובץ לא נתמך: {file.filename}"}
 
     # Check file size
     if not validate_file_size(file):
         size_mb = config.MAX_FILE_SIZE / (1024 * 1024)
-        return {'valid': False, 'error': f'הקובץ גדול מדי (מקסימום {size_mb} MB)'}
+        return {"valid": False, "error": f"הקובץ גדול מדי (מקסימום {size_mb} MB)"}
 
-    return {'valid': True}
+    return {"valid": True}
 
 
 def format_file_size(size_bytes):
@@ -267,7 +273,7 @@ def format_file_size(size_bytes):
     Returns:
         str: Formatted size (e.g., "2.5 MB")
     """
-    for unit in ['B', 'KB', 'MB', 'GB']:
+    for unit in ["B", "KB", "MB", "GB"]:
         if size_bytes < 1024.0:
             return f"{size_bytes:.1f} {unit}"
         size_bytes /= 1024.0

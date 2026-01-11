@@ -2,8 +2,8 @@
 Database operations for Hebrew Handwriting Collection Application
 """
 import sqlite3
-from datetime import datetime
 from contextlib import contextmanager
+
 import config
 
 
@@ -24,7 +24,7 @@ def get_db_connection():
 
 def init_db():
     """Initialize the database with schema"""
-    with open(config.SCHEMA_PATH, 'r', encoding='utf-8') as f:
+    with open(config.SCHEMA_PATH, encoding="utf-8") as f:
         schema = f.read()
 
     with get_db_connection() as conn:
@@ -46,7 +46,8 @@ def create_submission(submission_uuid, metadata):
     """
     with get_db_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute('''
+        cursor.execute(
+            """
             INSERT INTO submissions (
                 submission_uuid,
                 decade_written,
@@ -57,16 +58,18 @@ def create_submission(submission_uuid, metadata):
                 consent_given,
                 additional_notes
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (
-            submission_uuid,
-            metadata.get('decade_written'),
-            metadata.get('writer_age_range'),
-            metadata.get('writer_gender'),
-            metadata.get('native_language'),
-            int(metadata.get('legibility_score')),
-            1 if metadata.get('consent_given') else 0,
-            metadata.get('additional_notes', '')
-        ))
+        """,
+            (
+                submission_uuid,
+                metadata.get("decade_written"),
+                metadata.get("writer_age_range"),
+                metadata.get("writer_gender"),
+                metadata.get("native_language"),
+                int(metadata.get("legibility_score")),
+                1 if metadata.get("consent_given") else 0,
+                metadata.get("additional_notes", ""),
+            ),
+        )
 
         return cursor.lastrowid
 
@@ -89,7 +92,8 @@ def add_file(submission_id, file_info):
     """
     with get_db_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute('''
+        cursor.execute(
+            """
             INSERT INTO files (
                 submission_id,
                 original_filename,
@@ -98,14 +102,16 @@ def add_file(submission_id, file_info):
                 file_size,
                 mime_type
             ) VALUES (?, ?, ?, ?, ?, ?)
-        ''', (
-            submission_id,
-            file_info['original_filename'],
-            file_info['stored_filename'],
-            file_info['file_extension'],
-            file_info['file_size'],
-            file_info.get('mime_type', '')
-        ))
+        """,
+            (
+                submission_id,
+                file_info["original_filename"],
+                file_info["stored_filename"],
+                file_info["file_extension"],
+                file_info["file_size"],
+                file_info.get("mime_type", ""),
+            ),
+        )
 
         return cursor.lastrowid
 
@@ -124,42 +130,45 @@ def get_submission(submission_uuid):
         cursor = conn.cursor()
 
         # Get submission
-        cursor.execute('''
+        cursor.execute(
+            """
             SELECT * FROM submissions WHERE submission_uuid = ?
-        ''', (submission_uuid,))
+        """,
+            (submission_uuid,),
+        )
         submission = cursor.fetchone()
 
         if not submission:
             return None
 
         # Get associated files
-        cursor.execute('''
+        cursor.execute(
+            """
             SELECT * FROM files WHERE submission_id = ?
-        ''', (submission['id'],))
+        """,
+            (submission["id"],),
+        )
         files = cursor.fetchall()
 
-        return {
-            'submission': dict(submission),
-            'files': [dict(file) for file in files]
-        }
+        return {"submission": dict(submission), "files": [dict(file) for file in files]}
 
 
 def get_submission_count():
     """Get total number of submissions"""
     with get_db_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute('SELECT COUNT(*) as count FROM submissions')
+        cursor.execute("SELECT COUNT(*) as count FROM submissions")
         result = cursor.fetchone()
-        return result['count'] if result else 0
+        return result["count"] if result else 0
 
 
 def get_file_count():
     """Get total number of files uploaded"""
     with get_db_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute('SELECT COUNT(*) as count FROM files')
+        cursor.execute("SELECT COUNT(*) as count FROM files")
         result = cursor.fetchone()
-        return result['count'] if result else 0
+        return result["count"] if result else 0
 
 
 def get_recent_submissions(limit=10):
@@ -174,18 +183,21 @@ def get_recent_submissions(limit=10):
     """
     with get_db_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute('''
+        cursor.execute(
+            """
             SELECT s.*, COUNT(f.id) as file_count
             FROM submissions s
             LEFT JOIN files f ON s.id = f.submission_id
             GROUP BY s.id
             ORDER BY s.created_at DESC
             LIMIT ?
-        ''', (limit,))
+        """,
+            (limit,),
+        )
 
         return [dict(row) for row in cursor.fetchall()]
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # Initialize database when run directly
     init_db()

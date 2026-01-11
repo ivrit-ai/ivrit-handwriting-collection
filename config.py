@@ -8,24 +8,18 @@ import secrets
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 # Flask settings
-SECRET_KEY = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
-DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
+SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
 # File upload settings
 MAX_FILE_SIZE = 100 * 1024 * 1024  # 100 MB in bytes
-ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.heic', '.pdf'}
-ALLOWED_MIME_TYPES = {
-    'image/jpeg',
-    'image/png',
-    'image/heic',
-    'image/heif',
-    'application/pdf'
-}
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".heic", ".pdf"}
+ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/heic", "image/heif", "application/pdf"}
 
 # Directory paths
-UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
-DATABASE_PATH = os.path.join(BASE_DIR, 'database', 'submissions.db')
-SCHEMA_PATH = os.path.join(BASE_DIR, 'database', 'schema.sql')
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
+DATABASE_PATH = os.path.join(BASE_DIR, "database", "submissions.db")
+SCHEMA_PATH = os.path.join(BASE_DIR, "database", "schema.sql")
 
 # Ensure directories exist
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -33,34 +27,34 @@ os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
 
 # Form validation constants
 VALID_DECADES = [
-    'after_2020',
-    '2010_2020',
-    '2000_2010',
-    '1990_2000',
-    '1980_1990',
-    '1970_1980',
-    '1960_1970',
-    '1950_earlier'
+    "after_2020",
+    "2010_2020",
+    "2000_2010",
+    "1990_2000",
+    "1980_1990",
+    "1970_1980",
+    "1960_1970",
+    "1950_earlier",
 ]
 
 VALID_AGE_RANGES = [
-    'under_10',
-    '10_20',
-    '20_30',
-    '30_40',
-    '40_50',
-    '50_60',
-    '60_70',
-    '70_80',
-    'over_80'
+    "under_10",
+    "10_20",
+    "20_30",
+    "30_40",
+    "40_50",
+    "50_60",
+    "60_70",
+    "70_80",
+    "over_80",
 ]
 
-VALID_GENDERS = ['male', 'female', 'other']
-VALID_LANGUAGES = ['hebrew', 'other']
+VALID_GENDERS = ["male", "female", "other"]
+VALID_LANGUAGES = ["hebrew", "other"]
 
 # License URL
-LICENSE_URL = 'https://www.ivrit.ai/en/the-license/'
+LICENSE_URL = "https://www.ivrit.ai/en/the-license/"
 
 # Application settings
-APP_NAME = 'Hebrew Handwriting Collection'
-APP_VERSION = '1.0.0'
+APP_NAME = "Hebrew Handwriting Collection"
+APP_VERSION = "1.0.0"
