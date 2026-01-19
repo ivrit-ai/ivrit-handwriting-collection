@@ -1,46 +1,53 @@
-# Hebrew Handwriting Collection Web Application
+# Hebrew Handwriting Collection
 
 A mobile-first web application for collecting Hebrew handwritten pages to support OCR/HTR model training, released under the ivrit.ai open-data license.
 
 ## Overview
 
-This application allows anonymous users to upload images of Hebrew handwriting along with structured metadata. The collected data will be used for training and improving optical character recognition (OCR) and handwritten text recognition (HTR) models for Hebrew text.
+This application allows authenticated users to upload images of Hebrew handwriting along with structured metadata. The collected data will be used for training and improving optical character recognition (OCR) and handwritten text recognition (HTR) models for Hebrew text.
 
 ## Features
 
-- **Anonymous submissions** - No user accounts or personal information required
-- **Multiple file uploads** - Support for JPG, PNG, HEIC, and PDF files (up to 100 MB each)
+- **Google OAuth authentication** - Secure login via Google account
+- **Multiple file uploads** - Support for JPG, PNG, HEIC, and PDF files (up to 25 MB each, max 20 files)
 - **Mobile camera capture** - Direct camera integration for iOS and Android devices
-- **Structured metadata collection** - Required fields for decade written, writer age, gender, language, and legibility
+- **Structured metadata collection** - Decade written, writer age, gender, language, and legibility
 - **HEIC format support** - Automatic conversion of iOS HEIC images to JPG
 - **PDF support** - Accept PDF documents containing handwritten pages
 - **Mobile-first design** - Responsive interface optimized for smartphones and tablets
 - **RTL support** - Right-to-left layout for Hebrew text
-- **CSRF protection** - Secure form submissions
+- **JSON-based storage** - File-based storage organized by user and submission
+- **Browser metadata capture** - Automatic collection of device info for research purposes
 
 ## Tech Stack
 
 - **Backend**: Python 3.8+ with Flask
+- **Authentication**: Google OAuth via Authlib
 - **Frontend**: Plain HTML5, CSS3, JavaScript (no framework)
-- **Database**: SQLite
+- **Storage**: JSON files (no database required)
 - **Image Processing**: Pillow, pillow-heif
 - **PDF Processing**: PyPDF2
+- **Testing**: pytest with comprehensive test suite
 
 ## Project Structure
 
 ```
-OCR_ivrit/
+ivrit-handwriting-collection/
 ├── app.py                      # Main Flask application
 ├── config.py                   # Configuration settings
+├── pyproject.toml              # Project dependencies (uv/pip)
 ├── requirements.txt            # Python dependencies
 ├── README.md                   # This file
 │
-├── models/
-│   └── submission.py           # Database operations
+├── routes/
+│   └── auth.py                 # Google OAuth routes
 │
 ├── utils/
 │   ├── file_handler.py         # File upload/conversion utilities
-│   └── validators.py           # Form validation logic
+│   ├── validators.py           # Form validation logic
+│   ├── user_uuid.py            # Deterministic UUID from email
+│   ├── browser_metadata.py     # Browser/device info capture
+│   └── json_storage.py         # JSON file storage operations
 │
 ├── static/
 │   ├── css/
@@ -51,15 +58,24 @@ OCR_ivrit/
 │
 ├── templates/
 │   ├── base.html               # Base template with RTL support
-│   ├── index.html              # Landing/upload page
+│   ├── landing.html            # Public landing page
+│   ├── login.html              # Login page
+│   ├── index.html              # Upload page (authenticated)
 │   ├── form.html               # Metadata collection form
 │   ├── confirmation.html       # Success page
 │   └── error.html              # Error page
 │
 ├── uploads/                    # File storage directory
-└── database/
-    ├── schema.sql              # SQLite schema
-    └── submissions.db          # Database file (auto-created)
+│   └── {user_uuid}/
+│       └── {submission_uuid}/
+│           ├── desc.json       # Submission metadata
+│           ├── 0.jpg           # Uploaded files
+│           └── 1.png
+│
+└── tests/                      # Test suite
+    ├── unit/                   # Unit tests
+    ├── integration/            # Integration tests
+    └── fixtures/               # Test data
 ```
 
 ## Installation
@@ -67,49 +83,64 @@ OCR_ivrit/
 ### Prerequisites
 
 - Python 3.8 or higher
-- pip (Python package manager)
+- [uv](https://github.com/astral-sh/uv) (recommended) or pip
 
 ### Setup Steps
 
-1. **Clone or download the project**
+1. **Clone the repository**
    ```bash
-   cd C:\Users\Yanir\Dropbox\Projects\OCR_ivrit
+   git clone https://github.com/ivrit-ai/ivrit-handwriting-collection.git
+   cd ivrit-handwriting-collection
    ```
 
-2. **Create a virtual environment**
+2. **Install dependencies**
+
+   With uv (recommended):
+   ```bash
+   uv sync
+   ```
+
+   Or with pip:
    ```bash
    python -m venv venv
-   ```
-
-3. **Activate the virtual environment**
-
-   On Windows:
-   ```bash
-   venv\Scripts\activate
-   ```
-
-   On Mac/Linux:
-   ```bash
-   source venv/bin/activate
-   ```
-
-4. **Install dependencies**
-   ```bash
+   source venv/bin/activate  # On Windows: venv\Scripts\activate
    pip install -r requirements.txt
    ```
 
-5. **Initialize the database**
-   ```bash
-   python models/submission.py
+3. **Configure Google OAuth**
+
+   Create a `.env` file in the project root:
+   ```env
+   GOOGLE_CLIENT_ID=your_google_client_id
+   GOOGLE_CLIENT_SECRET=your_google_client_secret
+   SECRET_KEY=your_secret_key_here
    ```
 
-### Development Setup (Optional)
+   To get Google OAuth credentials:
+   1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+   2. Create a new project or select existing
+   3. Enable Google+ API
+   4. Create OAuth 2.0 credentials
+   5. Add `http://localhost:5000/auth/callback` to authorized redirect URIs
 
-For contributing or development, install additional tools:
-
-1. **Install development dependencies**
+4. **Run the application**
    ```bash
-   pip install -r requirements-dev.txt
+   uv run python app.py
+   # Or with pip: python app.py
+   ```
+
+5. **Open your browser** and navigate to:
+   ```
+   http://127.0.0.1:5000
+   ```
+
+### Development Setup
+
+For contributing or development:
+
+1. **Install dev dependencies**
+   ```bash
+   uv sync --dev
    ```
 
 2. **Install pre-commit hooks**
@@ -117,70 +148,33 @@ For contributing or development, install additional tools:
    pre-commit install
    ```
 
-   This will automatically run code formatting and linting before each commit.
+3. **Run tests**
+   ```bash
+   uv run pytest
+   ```
 
-3. **Manually run linters**
+4. **Run linters**
    ```bash
    # Format code with black
    black .
 
    # Check and fix code with ruff
    ruff check . --fix
-
-   # Run all pre-commit hooks manually
-   pre-commit run --all-files
    ```
-
-**Linting Tools:**
-- **Black**: Code formatter (line length: 100)
-- **Ruff**: Fast Python linter (replaces flake8, isort, pyupgrade)
-- **Pre-commit**: Automatic checks before commits
-
-## Running the Application
-
-### Development Server
-
-1. **Activate the virtual environment** (if not already activated)
-   ```bash
-   venv\Scripts\activate  # Windows
-   ```
-
-2. **Run the Flask application**
-   ```bash
-   python app.py
-   ```
-
-3. **Open your browser** and navigate to:
-   ```
-   http://127.0.0.1:5000
-   ```
-
-### Access from Mobile Devices
-
-To test on mobile devices connected to the same network:
-
-1. Find your computer's local IP address:
-   - Windows: `ipconfig` (look for IPv4 Address)
-   - Mac/Linux: `ifconfig` or `ip addr`
-
-2. On your mobile device, open the browser and navigate to:
-   ```
-   http://YOUR_IP_ADDRESS:5000
-   ```
-   Example: `http://192.168.1.100:5000`
 
 ## Configuration
 
-Edit `config.py` to customize settings:
+Edit `config.py` or set environment variables:
 
 ```python
 # File upload settings
-MAX_FILE_SIZE = 100 * 1024 * 1024  # 100 MB
+MAX_FILES = 20                           # Maximum files per upload
+MAX_FILE_SIZE = 25 * 1024 * 1024         # 25 MB per file
+MAX_REQUEST_SIZE = 200 * 1024 * 1024     # 200 MB total request
 ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.heic', '.pdf'}
 
 # Paths
 UPLOAD_FOLDER = 'uploads'
-DATABASE_PATH = 'database/submissions.db'
 
 # License URL
 LICENSE_URL = 'https://www.ivrit.ai/en/the-license/'
@@ -190,155 +184,106 @@ LICENSE_URL = 'https://www.ivrit.ai/en/the-license/'
 
 ### For Contributors
 
-1. **Landing Page**
-   - Read the guidelines for uploading handwriting samples
-   - Click "בחר קבצים" (Select Files) or "צלם עם המצלמה" (Take Photo) on mobile
-   - Select or capture multiple images of handwritten pages
+1. **Login** - Click "התחבר עם Google" to authenticate
+2. **Upload** - Drag files or click to select (up to 20 files, 25 MB each)
+3. **Fill Metadata**:
+   - Decade when the text was written
+   - Writer's age at time of writing
+   - Writer's gender
+   - Native language
+   - Handwriting legibility (1-10 scale)
+4. **Submit** - Check consent and submit
+5. **Repeat** - Upload more samples!
 
-2. **Metadata Form**
-   - Fill in all required fields:
-     - Decade when the text was written
-     - Writer's age at time of writing
-     - Writer's gender
-     - Native language
-     - Handwriting legibility (1-10 scale)
-   - Optionally add notes about the handwriting
-   - Check the consent box agreeing to the ivrit.ai license
+### File Storage Structure
 
-3. **Confirmation**
-   - Receive confirmation of successful submission
-   - Option to submit more pages
-   - Share the project with others
-
-### For Administrators
-
-**View submissions in the database:**
-
-```bash
-sqlite3 database/submissions.db
-
-# View all submissions
-SELECT * FROM submissions;
-
-# View all uploaded files
-SELECT * FROM files;
-
-# Get submission count
-SELECT COUNT(*) FROM submissions;
-
-# Exit SQLite
-.quit
-```
-
-**Access uploaded files:**
-
-Files are stored in: `uploads/YYYY/MM/DD/`
-
-**Backup the database:**
-
-```bash
-# Copy the database file
-copy database\submissions.db database\submissions_backup.db
-```
-
-**Export metadata to CSV:**
-
-```bash
-sqlite3 database/submissions.db
-.headers on
-.mode csv
-.output submissions_export.csv
-SELECT * FROM submissions;
-.quit
-```
-
-## File Storage
-
-Files are organized by upload date:
+Files are organized by user and submission:
 
 ```
 uploads/
-├── 2026/
-│   ├── 01/
-│   │   └── 10/
-│   │       ├── {uuid}_0.jpg
-│   │       ├── {uuid}_1.png
-│   │       └── {uuid}_2.pdf
+└── {user_uuid}/                    # Deterministic UUID from email
+    └── {submission_uuid}/          # Random UUID per submission
+        ├── desc.json               # All metadata
+        ├── 0.jpg                   # First file
+        ├── 1.png                   # Second file
+        └── 1_converted.jpg         # HEIC conversion (if applicable)
 ```
 
-**File naming convention:** `{submission_uuid}_{file_index}.{extension}`
+### desc.json Structure
 
-## Database Schema
+Each submission contains a `desc.json` file with:
 
-### submissions table
-
-| Column | Type | Description |
-|--------|------|-------------|
-| id | INTEGER | Primary key |
-| submission_uuid | TEXT | Unique submission identifier |
-| created_at | TIMESTAMP | Submission timestamp |
-| decade_written | TEXT | When text was written |
-| writer_age_range | TEXT | Writer's age |
-| writer_gender | TEXT | Writer's gender |
-| native_language | TEXT | Writer's native language |
-| legibility_score | INTEGER | Readability (1-10) |
-| consent_given | BOOLEAN | License agreement |
-| additional_notes | TEXT | Optional notes |
-
-### files table
-
-| Column | Type | Description |
-|--------|------|-------------|
-| id | INTEGER | Primary key |
-| submission_id | INTEGER | Foreign key to submissions |
-| original_filename | TEXT | Original filename |
-| stored_filename | TEXT | Stored filename |
-| file_extension | TEXT | File extension |
-| file_size | INTEGER | File size in bytes |
-| mime_type | TEXT | MIME type |
-| uploaded_at | TIMESTAMP | Upload timestamp |
+```json
+{
+  "version": "1.0",
+  "created_at": "2026-01-19T14:30:00.000Z",
+  "user": {
+    "email": "user@example.com"
+  },
+  "form_metadata": {
+    "decade_written": "1990_2000",
+    "writer_age_range": "30_40",
+    "writer_gender": "male",
+    "native_language": "hebrew",
+    "legibility_score": 8,
+    "consent_given": true,
+    "additional_notes": ""
+  },
+  "files": [
+    {
+      "original_filename": "page1.jpg",
+      "stored_filename": "0.jpg",
+      "file_extension": ".jpg",
+      "file_size": 245678,
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "browser": {
+    "timestamp": "2026-01-19T14:30:00.000Z",
+    "user_agent": "Mozilla/5.0...",
+    "ip_address": "192.168.1.100",
+    "accept_language": "he,en-US;q=0.9",
+    "device_type": "desktop",
+    "screen_size": {"width": 1920, "height": 1080},
+    "timezone": "Asia/Jerusalem"
+  }
+}
+```
 
 ## Testing
 
-### Manual Testing Checklist
+### Run Tests
 
-- [ ] Upload single JPG file
-- [ ] Upload multiple files at once
-- [ ] Upload HEIC file from iPhone
-- [ ] Upload PDF document
-- [ ] Test file size limit (try uploading >100 MB)
-- [ ] Test unsupported file format
-- [ ] Submit form with missing fields
-- [ ] Submit form with invalid data
-- [ ] Test on mobile device (iOS)
-- [ ] Test on mobile device (Android)
-- [ ] Test camera capture
-- [ ] Test drag-and-drop upload
-- [ ] Verify database entries
-- [ ] Verify file storage
+```bash
+# Run all tests
+uv run pytest
 
-### End-to-End Test
+# Run with coverage
+uv run pytest --cov=. --cov-report=html
 
-1. Open application in browser
-2. Select 3 test images
-3. Verify file preview shows all 3 files
-4. Click "המשך למילוי פרטים" (Continue to Form)
-5. Fill all required fields
-6. Check consent checkbox
-7. Click "שלח את ההגשה" (Submit)
-8. Verify confirmation page appears
-9. Check database: `sqlite3 database/submissions.db "SELECT * FROM submissions;"`
-10. Check uploads folder for files
+# Run specific test file
+uv run pytest tests/unit/test_validators.py
+
+# Run with verbose output
+uv run pytest -v
+```
+
+### Test Coverage
+
+The project includes ~185 tests covering:
+- Unit tests for validators, file handlers, config
+- Integration tests for routes and auth flow
+- End-to-end tests for complete user journeys
 
 ## Troubleshooting
 
-### Database Errors
+### OAuth Issues
 
-**Issue:** "Database is locked"
-- **Solution:** Close any SQLite browser/viewer that might have the database open
+**Issue:** "OAuth error" or redirect issues
+- **Solution:** Ensure redirect URI in Google Console matches exactly: `http://localhost:5000/auth/callback`
 
-**Issue:** "Table doesn't exist"
-- **Solution:** Run `python models/submission.py` to initialize the database
+**Issue:** Missing credentials
+- **Solution:** Check `.env` file has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
 
 ### File Upload Issues
 
@@ -346,10 +291,10 @@ uploads/
 - **Solution:** Ensure `pillow-heif` is installed: `pip install pillow-heif`
 
 **Issue:** "File too large" error
-- **Solution:** Check that file is under 100 MB or adjust `MAX_FILE_SIZE` in config.py
+- **Solution:** Files must be under 25 MB each
 
-**Issue:** PDF upload fails
-- **Solution:** Ensure `PyPDF2` is installed: `pip install PyPDF2`
+**Issue:** "Too many files" error
+- **Solution:** Maximum 20 files per upload
 
 ### Mobile Device Access
 
@@ -359,48 +304,36 @@ uploads/
   2. Check firewall isn't blocking port 5000
   3. Use computer's IP address, not localhost
 
-## Security Considerations
+## Security
 
-- **CSRF Protection**: Enabled via Flask-WTF
-- **File Validation**: Extension and MIME type checking
-- **Size Limits**: 100 MB per file enforced
-- **No Personal Data**: Anonymous submissions only
-- **Secure Filenames**: Using werkzeug's secure_filename
+- **Google OAuth** - Secure authentication
+- **CSRF Protection** - Enabled via Flask-WTF
+- **File Validation** - Extension and size checking
+- **Size Limits** - 25 MB per file, 200 MB total
+- **Secure Filenames** - Using werkzeug's secure_filename
 
 ## License
 
 This project collects data under the [ivrit.ai open-data license](https://www.ivrit.ai/en/the-license/).
 
-All code is provided as-is for the purpose of collecting Hebrew handwriting data for open research.
-
-## Future Enhancements
-
-- Admin dashboard for viewing submissions
-- Export metadata to CSV
-- Bulk download of submissions
-- Image thumbnail generation
-- Duplicate detection via file hashing
-- Rate limiting per IP
-- PDF page extraction to images
-- Multi-language interface (English option)
-
-## Support
-
-For issues or questions:
-1. Check the troubleshooting section above
-2. Review the database and log files
-3. Contact the project maintainers
-
 ## Contributing
 
-To contribute handwriting samples:
-1. Visit the application homepage
-2. Follow the upload instructions
-3. Share with friends and family who write in Hebrew!
+### Contributing Code
 
-Target: 10-20 pages per unique writer
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Run tests: `uv run pytest`
+5. Submit a pull request
+
+### Contributing Handwriting Samples
+
+1. Visit the application
+2. Login with Google
+3. Upload 10-20 pages per unique writer
+4. Share with friends and family who write in Hebrew!
 
 ---
 
-**Version:** 1.0.0
-**Last Updated:** January 2026
+**Version:** 2.0.0
+**Repository:** https://github.com/ivrit-ai/ivrit-handwriting-collection
