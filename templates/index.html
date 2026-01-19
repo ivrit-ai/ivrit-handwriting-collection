@@ -13,7 +13,7 @@
 
     <!-- Content Guidelines -->
     <section class="guidelines-section compact">
-        <details class="guidelines-toggle">
+        <details class="guidelines-toggle" open>
             <summary>📋 הנחיות העלאה</summary>
             <div class="guidelines-content">
                 <p><strong>מה להעלות:</strong> דפים שלמים בכתב יד עברי - מחברות, מכתבים, מתכונים, הערות</p>
@@ -29,35 +29,32 @@
         <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" id="uploadForm">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-            <!-- File Upload Area -->
-            <div class="upload-area compact" id="uploadArea">
+            <!-- Hidden file inputs -->
+            <input type="file"
+                   id="fileInput"
+                   name="files[]"
+                   accept=".jpg,.jpeg,.png,.heic,.pdf,image/*,application/pdf"
+                   multiple
+                   class="visually-hidden">
+
+            <!-- Camera capture for mobile -->
+            <input type="file"
+                   id="cameraInput"
+                   name="files[]"
+                   accept="image/*"
+                   capture="environment"
+                   multiple
+                   class="visually-hidden">
+
+            <!-- File Upload Area - clickable label -->
+            <label for="fileInput" class="upload-area compact" id="uploadArea">
                 <div class="upload-icon">📸</div>
-                <p class="upload-text">גרור קבצים או לחץ לבחירה</p>
-                <p class="upload-formats">JPG, PNG, HEIC, PDF (עד 100 MB)</p>
+                <p class="upload-text">לגרור קבצים או ללחוץ לבחירה</p>
+                <p class="upload-formats">JPG, PNG, HEIC, PDF (עד 25 MB לקובץ, עד 20 קבצים)</p>
+            </label>
 
-                <!-- Hidden file input for desktop -->
-                <input type="file"
-                       id="fileInput"
-                       name="files[]"
-                       accept=".jpg,.jpeg,.png,.heic,.pdf,image/*,application/pdf"
-                       multiple
-                       style="display: none;">
-
-                <!-- Camera capture for mobile -->
-                <input type="file"
-                       id="cameraInput"
-                       name="files[]"
-                       accept="image/*"
-                       capture="environment"
-                       multiple
-                       style="display: none;">
-            </div>
-
-            <!-- File Buttons -->
+            <!-- Camera Button (mobile only) -->
             <div class="upload-buttons">
-                <button type="button" class="btn btn-secondary" id="selectFilesBtn">
-                    📁 לבחור קבצים
-                </button>
                 <button type="button" class="btn btn-secondary mobile-only" id="cameraBtn">
                     📷 לצלם עם המצלמה
                 </button>
@@ -65,7 +62,7 @@
 
             <!-- File Preview List -->
             <div id="filePreview" class="file-preview" style="display: none;">
-                <h4>קבצים שנבחרו:</h4>
+                <div id="fileSummary" class="file-summary"></div>
                 <ul id="fileList"></ul>
             </div>
 
@@ -81,7 +78,7 @@
     <!-- Additional Info -->
     <section class="info-section compact">
         <p class="info-compact">
-            הגשה אנונימית תחת <a href="{{ license_url }}" target="_blank" rel="noopener">רישיון ivrit.ai</a> • שתפו עם חברים ומשפחה!
+            החומרים יונגשו תחת <a href="{{ license_url }}" target="_blank" rel="noopener">רישיון ivrit.ai</a> • שתפו עם חברים ומשפחה!
         </p>
     </section>
 </div>

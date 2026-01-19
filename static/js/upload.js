@@ -7,7 +7,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const uploadArea = document.getElementById('uploadArea');
     const fileInput = document.getElementById('fileInput');
     const cameraInput = document.getElementById('cameraInput');
-    const selectFilesBtn = document.getElementById('selectFilesBtn');
     const cameraBtn = document.getElementById('cameraBtn');
     const uploadForm = document.getElementById('uploadForm');
     const filePreview = document.getElementById('filePreview');
@@ -29,24 +28,7 @@ document.addEventListener('DOMContentLoaded', function() {
         cameraBtn.style.display = 'inline-block';
     }
 
-    // Click on upload area triggers file input
-    if (uploadArea) {
-        uploadArea.addEventListener('click', function(e) {
-            if (e.target === uploadArea || e.target.closest('.upload-area')) {
-                fileInput.click();
-            }
-        });
-    }
-
-    // Select files button
-    if (selectFilesBtn) {
-        selectFilesBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            fileInput.click();
-        });
-    }
-
-    // Camera button
+    // Camera button (upload area click is handled natively via label)
     if (cameraBtn) {
         cameraBtn.addEventListener('click', function(e) {
             e.preventDefault();
@@ -61,12 +43,19 @@ document.addEventListener('DOMContentLoaded', function() {
         // Convert FileList to Array and add to selectedFiles
         const filesArray = Array.from(files);
 
+        // Check max files limit (20 files)
+        const maxFiles = 20;
+        if (selectedFiles.length + filesArray.length > maxFiles) {
+            alert(`ניתן להעלות עד ${maxFiles} קבצים בכל פעם`);
+            return;
+        }
+
         // Validate and add files
         filesArray.forEach(file => {
-            // Check file size (100 MB)
-            const maxSize = 100 * 1024 * 1024;
+            // Check file size (25 MB)
+            const maxSize = 25 * 1024 * 1024;
             if (file.size > maxSize) {
-                alert(`הקובץ ${file.name} גדול מדי (מקסימום 100 MB)`);
+                alert(`הקובץ ${file.name} גדול מדי (מקסימום 25 MB)`);
                 return;
             }
 
@@ -89,6 +78,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Update file preview
     function updateFilePreview() {
+        const fileSummary = document.getElementById('fileSummary');
+
         if (selectedFiles.length === 0) {
             filePreview.style.display = 'none';
             continueBtn.disabled = true;
@@ -98,6 +89,12 @@ document.addEventListener('DOMContentLoaded', function() {
         // Show preview
         filePreview.style.display = 'block';
         continueBtn.disabled = false;
+
+        // Calculate total size
+        const totalSize = selectedFiles.reduce((sum, file) => sum + file.size, 0);
+
+        // Update summary
+        fileSummary.textContent = `${selectedFiles.length} קבצים נבחרו (${formatFileSize(totalSize)})`;
 
         // Clear list
         fileList.innerHTML = '';

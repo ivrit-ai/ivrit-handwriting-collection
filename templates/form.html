@@ -14,76 +14,139 @@
     <!-- Files summary -->
     <section class="files-summary">
         <h2>✅ {{ file_count }} קבצים הועלו בהצלחה</h2>
-        <p class="summary-text">כעת, אנא מלא את הפרטים הבאים על כתב היד:</p>
+        <p class="summary-text">כעת, נא למלא את הפרטים הבאים על כתב היד:</p>
     </section>
 
     <!-- Metadata Form -->
     <form action="{{ url_for('submit') }}" method="POST" id="metadataForm" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <!-- Re-include files (they need to be submitted again) -->
-        {% for filename in file_names %}
-        <input type="hidden" name="file_names[]" value="{{ filename }}">
-        {% endfor %}
-
-        <!-- Hidden file inputs to re-upload files -->
-        <div style="display: none;">
-            <input type="file" name="files[]" id="hiddenFiles" multiple>
-        </div>
+        <!-- Browser metadata hidden fields -->
+        <input type="hidden" name="screen_width" id="screen_width">
+        <input type="hidden" name="screen_height" id="screen_height">
+        <input type="hidden" name="timezone" id="timezone">
 
         <div class="form-section">
             <!-- Decade Written -->
             <div class="form-group">
-                <label for="decade_written" class="required">באיזה עשור נכתב הטקסט?</label>
-                <select name="decade_written" id="decade_written" required>
-                    <option value="">בחר עשור...</option>
-                    <option value="after_2020">אחרי 2020</option>
-                    <option value="2010_2020">2010-2020</option>
-                    <option value="2000_2010">2000-2010</option>
-                    <option value="1990_2000">1990-2000</option>
-                    <option value="1980_1990">1980-1990</option>
-                    <option value="1970_1980">1970-1980</option>
-                    <option value="1960_1970">1960-1970</option>
-                    <option value="1950_earlier">1950 ומוקדם יותר</option>
-                </select>
+                <label for="decade_slider" class="required">באיזה עשור נכתב הטקסט?</label>
+                <input type="hidden" name="decade_written" id="decade_written" value="">
+                <div class="slider-container">
+                    <input type="range"
+                           id="decade_slider"
+                           min="0"
+                           max="7"
+                           value="3"
+                           step="1"
+                           list="decade_ticks"
+                           class="slider-unselected">
+                    <datalist id="decade_ticks">
+                        <option value="0"></option>
+                        <option value="1"></option>
+                        <option value="2"></option>
+                        <option value="3"></option>
+                        <option value="4"></option>
+                        <option value="5"></option>
+                        <option value="6"></option>
+                        <option value="7"></option>
+                    </datalist>
+                    <div class="slider-value">
+                        <span id="decadeValue" class="value-unselected">בחר עשור</span>
+                    </div>
+                </div>
+                <div class="slider-ticks">
+                    <span>2020+</span>
+                    <span>'10</span>
+                    <span>'00</span>
+                    <span>'90</span>
+                    <span>'80</span>
+                    <span>'70</span>
+                    <span>'60</span>
+                    <span>1950-</span>
+                </div>
             </div>
 
             <!-- Writer Age Range -->
             <div class="form-group">
-                <label for="writer_age_range" class="required">מה היה גיל הכותב בזמן הכתיבה?</label>
-                <select name="writer_age_range" id="writer_age_range" required>
-                    <option value="">בחר טווח גיל...</option>
-                    <option value="under_10">מתחת ל-10</option>
-                    <option value="10_20">10-20</option>
-                    <option value="20_30">20-30</option>
-                    <option value="30_40">30-40</option>
-                    <option value="40_50">40-50</option>
-                    <option value="50_60">50-60</option>
-                    <option value="60_70">60-70</option>
-                    <option value="70_80">70-80</option>
-                    <option value="over_80">מעל 80</option>
-                </select>
+                <label for="age_slider" class="required">מה היה גיל הכותב בזמן הכתיבה?</label>
+                <input type="hidden" name="writer_age_range" id="writer_age_range" value="">
+                <div class="slider-container">
+                    <input type="range"
+                           id="age_slider"
+                           min="0"
+                           max="8"
+                           value="4"
+                           step="1"
+                           list="age_ticks"
+                           class="slider-unselected">
+                    <datalist id="age_ticks">
+                        <option value="0"></option>
+                        <option value="1"></option>
+                        <option value="2"></option>
+                        <option value="3"></option>
+                        <option value="4"></option>
+                        <option value="5"></option>
+                        <option value="6"></option>
+                        <option value="7"></option>
+                        <option value="8"></option>
+                    </datalist>
+                    <div class="slider-value">
+                        <span id="ageValue" class="value-unselected">בחר גיל</span>
+                    </div>
+                </div>
+                <div class="slider-ticks">
+                    <span>80+</span>
+                    <span>70</span>
+                    <span>60</span>
+                    <span>50</span>
+                    <span>40</span>
+                    <span>30</span>
+                    <span>20</span>
+                    <span>10</span>
+                    <span>&lt;10</span>
+                </div>
             </div>
 
             <!-- Writer Gender -->
             <div class="form-group">
-                <label for="writer_gender" class="required">מין הכותב:</label>
-                <select name="writer_gender" id="writer_gender" required>
-                    <option value="">בחר...</option>
-                    <option value="male">זכר</option>
-                    <option value="female">נקבה</option>
-                    <option value="other">אחר</option>
-                </select>
+                <label class="required">מין הכותב:</label>
+                <div class="choice-buttons">
+                    <label class="choice-btn">
+                        <input type="radio" name="writer_gender" value="male" id="gender_male">
+                        <span>זכר</span>
+                    </label>
+                    <label class="choice-btn">
+                        <input type="radio" name="writer_gender" value="female" id="gender_female">
+                        <span>נקבה</span>
+                    </label>
+                    <label class="choice-btn">
+                        <input type="radio" name="writer_gender" value="other" id="gender_other">
+                        <span>אחר</span>
+                    </label>
+                </div>
+                <p class="field-hint" id="gender_hint" style="color: #dc2626; display: none; margin-top: 0.5rem; font-size: 0.875rem;">נא לבחור מין</p>
             </div>
 
             <!-- Native Language -->
             <div class="form-group">
-                <label for="native_language" class="required">שפת אם של הכותב:</label>
-                <select name="native_language" id="native_language" required>
-                    <option value="">בחר שפה...</option>
-                    <option value="hebrew">עברית</option>
-                    <option value="other">אחרת</option>
-                </select>
+                <label class="required">שפת אם של הכותב:</label>
+                <div class="choice-buttons">
+                    <label class="choice-btn">
+                        <input type="radio" name="native_language" value="hebrew" id="lang_hebrew">
+                        <span>עברית</span>
+                    </label>
+                    <label class="choice-btn">
+                        <input type="radio" name="native_language" value="other" id="lang_other">
+                        <span>אחרת</span>
+                    </label>
+                </div>
+                <div id="other_language_container" class="other-input-container" style="display: none;">
+                    <input type="text"
+                           name="native_language_other"
+                           id="native_language_other"
+                           placeholder="נא לציין את השפה..."
+                           class="other-input">
+                </div>
             </div>
 
             <!-- Legibility Score -->
@@ -134,10 +197,10 @@
         <!-- Form Actions -->
         <div class="form-actions">
             <button type="button" class="btn btn-secondary" onclick="window.history.back()">
-                ← חזרה
+                חזרה →
             </button>
             <button type="submit" class="btn btn-primary" id="submitBtn">
-                שלח את ההגשה →
+                ← שלח את ההגשה
             </button>
         </div>
     </form>
@@ -146,21 +209,113 @@
 
 {% block scripts %}
 <script>
+    // Decade slider mapping
+    const decadeValues = [
+        { value: 'after_2020', label: 'אחרי 2020' },
+        { value: '2010_2020', label: '2010-2020' },
+        { value: '2000_2010', label: '2000-2010' },
+        { value: '1990_2000', label: '1990-2000' },
+        { value: '1980_1990', label: '1980-1990' },
+        { value: '1970_1980', label: '1970-1980' },
+        { value: '1960_1970', label: '1960-1970' },
+        { value: '1950_earlier', label: '1950 ומוקדם יותר' }
+    ];
+
+    const decadeSlider = document.getElementById('decade_slider');
+    const decadeHidden = document.getElementById('decade_written');
+    const decadeDisplay = document.getElementById('decadeValue');
+
+    decadeSlider.addEventListener('input', function() {
+        const idx = parseInt(this.value);
+        decadeHidden.value = decadeValues[idx].value;
+        decadeDisplay.textContent = decadeValues[idx].label;
+        decadeDisplay.classList.remove('value-unselected');
+        this.classList.remove('slider-unselected');
+    });
+
+    // Age slider mapping (reversed: 80+ on left, <10 on right)
+    const ageValues = [
+        { value: 'over_80', label: 'מעל 80' },
+        { value: '70_80', label: '70-80' },
+        { value: '60_70', label: '60-70' },
+        { value: '50_60', label: '50-60' },
+        { value: '40_50', label: '40-50' },
+        { value: '30_40', label: '30-40' },
+        { value: '20_30', label: '20-30' },
+        { value: '10_20', label: '10-20' },
+        { value: 'under_10', label: 'מתחת ל-10' }
+    ];
+
+    const ageSlider = document.getElementById('age_slider');
+    const ageHidden = document.getElementById('writer_age_range');
+    const ageDisplay = document.getElementById('ageValue');
+
+    ageSlider.addEventListener('input', function() {
+        const idx = parseInt(this.value);
+        ageHidden.value = ageValues[idx].value;
+        ageDisplay.textContent = ageValues[idx].label;
+        ageDisplay.classList.remove('value-unselected');
+        this.classList.remove('slider-unselected');
+    });
+
     // Update legibility slider value display
-    const slider = document.getElementById('legibility_score');
-    const valueDisplay = document.getElementById('legibilityValue');
+    const legibilitySlider = document.getElementById('legibility_score');
+    const legibilityDisplay = document.getElementById('legibilityValue');
 
-    slider.addEventListener('input', function() {
-        valueDisplay.textContent = this.value;
+    legibilitySlider.addEventListener('input', function() {
+        legibilityDisplay.textContent = this.value;
     });
 
-    // Form validation is handled in static/js/validation.js
+    // Native language - show/hide other input
+    const langHebrew = document.getElementById('lang_hebrew');
+    const langOther = document.getElementById('lang_other');
+    const otherLangContainer = document.getElementById('other_language_container');
+    const otherLangInput = document.getElementById('native_language_other');
 
-    // Store uploaded files in hidden input
-    // This is a workaround - in production, use session storage or temp files
-    document.addEventListener('DOMContentLoaded', function() {
-        // Files are already uploaded in the previous step
-        // The backend will handle re-uploading them
+    function toggleOtherLanguage() {
+        if (langOther.checked) {
+            otherLangContainer.style.display = 'block';
+            otherLangInput.required = true;
+        } else {
+            otherLangContainer.style.display = 'none';
+            otherLangInput.required = false;
+            otherLangInput.value = '';
+        }
+    }
+
+    langHebrew.addEventListener('change', toggleOtherLanguage);
+    langOther.addEventListener('change', toggleOtherLanguage);
+
+    // Form validation before submit
+    const form = document.getElementById('metadataForm');
+    const genderHint = document.getElementById('gender_hint');
+
+    form.addEventListener('submit', function(e) {
+        // Check if gender is selected
+        const genderSelected = document.querySelector('input[name="writer_gender"]:checked');
+        if (!genderSelected) {
+            e.preventDefault();
+            genderHint.style.display = 'block';
+            document.querySelector('.choice-buttons').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return false;
+        }
+        genderHint.style.display = 'none';
     });
+
+    // Hide gender hint when a selection is made
+    document.querySelectorAll('input[name="writer_gender"]').forEach(function(radio) {
+        radio.addEventListener('change', function() {
+            genderHint.style.display = 'none';
+        });
+    });
+
+    // Capture browser metadata
+    document.getElementById('screen_width').value = window.screen.width;
+    document.getElementById('screen_height').value = window.screen.height;
+    try {
+        document.getElementById('timezone').value = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch (e) {
+        document.getElementById('timezone').value = '';
+    }
 </script>
 {% endblock %}

@@ -2,7 +2,6 @@
 File handling utilities for Hebrew Handwriting Collection Application
 """
 import os
-from datetime import datetime
 
 import magic
 from PIL import Image
@@ -70,54 +69,51 @@ def get_mime_type(file_path):
         return "application/octet-stream"
 
 
-def create_upload_directory(submission_uuid):
+def create_upload_directory(user_uuid: str, submission_uuid: str) -> str:
     """
-    Create directory structure for uploads: uploads/YYYY/MM/DD/
+    Create directory structure for uploads: uploads/{user_uuid}/{submission_uuid}/
 
     Args:
-        submission_uuid (str): UUID of the submission
+        user_uuid: User's deterministic UUID
+        submission_uuid: UUID of the submission
 
     Returns:
         str: Path to the upload directory
     """
-    now = datetime.now()
-    year = now.strftime("%Y")
-    month = now.strftime("%m")
-    day = now.strftime("%d")
-
-    upload_dir = os.path.join(config.UPLOAD_FOLDER, year, month, day)
+    upload_dir = os.path.join(config.UPLOAD_FOLDER, user_uuid, submission_uuid)
     os.makedirs(upload_dir, exist_ok=True)
 
     return upload_dir
 
 
-def save_uploaded_file(file, submission_uuid, file_index):
+def save_uploaded_file(file, user_uuid: str, submission_uuid: str, file_index: int):
     """
     Save an uploaded file to the filesystem
 
     Args:
         file: FileStorage object from Flask
-        submission_uuid (str): UUID of the submission
-        file_index (int): Index of this file in the submission
+        user_uuid: User's deterministic UUID
+        submission_uuid: UUID of the submission
+        file_index: Index of this file in the submission
 
     Returns:
         dict: File information including:
             - original_filename
             - stored_filename
-            - stored_path
             - file_extension
             - file_size
             - mime_type
+            - converted_filename (if HEIC converted)
     """
     # Get original filename and secure it
     original_filename = secure_filename(file.filename)
     file_ext = get_file_extension(original_filename)
 
-    # Create filename: {uuid}_{index}.{ext}
-    stored_filename = f"{submission_uuid}_{file_index}{file_ext}"
+    # Create filename: {index}.{ext} (simpler naming within submission folder)
+    stored_filename = f"{file_index}{file_ext}"
 
-    # Create upload directory
-    upload_dir = create_upload_directory(submission_uuid)
+    # Create upload directory with new structure
+    upload_dir = create_upload_directory(user_uuid, submission_uuid)
     file_path = os.path.join(upload_dir, stored_filename)
 
     # Save the file
@@ -130,31 +126,33 @@ def save_uploaded_file(file, submission_uuid, file_index):
     mime_type = get_mime_type(file_path)
 
     # Handle HEIC conversion if needed
+    converted_filename = None
     if file_ext in [".heic", ".heif"] and HEIC_SUPPORT:
         try:
-            convert_heic_to_jpg(file_path, upload_dir, submission_uuid, file_index)
+            converted_path = convert_heic_to_jpg(file_path, upload_dir, file_index)
+            if converted_path:
+                converted_filename = os.path.basename(converted_path)
         except Exception as e:
             print(f"HEIC conversion failed: {e}")
 
     return {
         "original_filename": original_filename,
         "stored_filename": stored_filename,
-        "stored_path": file_path,
         "file_extension": file_ext,
         "file_size": file_size,
         "mime_type": mime_type,
+        "converted_filename": converted_filename,
     }
 
 
-def convert_heic_to_jpg(heic_path, output_dir, submission_uuid, file_index):
+def convert_heic_to_jpg(heic_path: str, output_dir: str, file_index: int):
     """
     Convert HEIC file to JPG format
 
     Args:
-        heic_path (str): Path to the HEIC file
-        output_dir (str): Directory to save the converted file
-        submission_uuid (str): UUID of the submission
-        file_index (int): Index of the file
+        heic_path: Path to the HEIC file
+        output_dir: Directory to save the converted file
+        file_index: Index of the file
 
     Returns:
         str: Path to the converted JPG file, or None if conversion failed
@@ -178,8 +176,8 @@ def convert_heic_to_jpg(heic_path, output_dir, submission_uuid, file_index):
         elif image.mode != "RGB":
             image = image.convert("RGB")
 
-        # Create output filename
-        jpg_filename = f"{submission_uuid}_{file_index}_converted.jpg"
+        # Create output filename: {index}_converted.jpg
+        jpg_filename = f"{file_index}_converted.jpg"
         jpg_path = os.path.join(output_dir, jpg_filename)
 
         # Save as JPG with high quality

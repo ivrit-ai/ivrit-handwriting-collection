@@ -22,18 +22,17 @@ GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET")
 
 # File upload settings
-MAX_FILE_SIZE = 100 * 1024 * 1024  # 100 MB in bytes
+MAX_FILES = 20  # Maximum number of files per upload
+MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB per file
+MAX_REQUEST_SIZE = 200 * 1024 * 1024  # 200 MB total request size
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".heic", ".pdf"}
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/heic", "image/heif", "application/pdf"}
 
 # Directory paths
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
-DATABASE_PATH = os.path.join(BASE_DIR, "database", "submissions.db")
-SCHEMA_PATH = os.path.join(BASE_DIR, "database", "schema.sql")
 
 # Ensure directories exist
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
 
 # Form validation constants
 VALID_DECADES = [

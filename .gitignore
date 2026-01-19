@@ -11,6 +11,15 @@ ENV/
 *.egg-info/
 dist/
 build/
+.eggs/
+
+# Testing & Coverage
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.tox/
+.nox/
 
 # Database
 database/submissions.db
@@ -30,6 +39,7 @@ uploads/*
 # OS
 .DS_Store
 Thumbs.db
+nul
 
 # Logs
 *.log
@@ -37,11 +47,14 @@ Thumbs.db
 # Environment variables
 .env
 .env.local
+.env.production
 
 # Temporary files
 *.tmp
 temp/
-test_db.py
 
 # Claude Code
 .claude/
+
+# UV (Python package manager)
+# uv.lock is committed for reproducibility

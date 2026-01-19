@@ -7,11 +7,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (!metadataForm) return;
 
-    // Form elements
-    const decadeSelect = document.getElementById('decade_written');
-    const ageRangeSelect = document.getElementById('writer_age_range');
-    const genderSelect = document.getElementById('writer_gender');
-    const languageSelect = document.getElementById('native_language');
+    // Form elements - updated for new form structure
+    const decadeHidden = document.getElementById('decade_written');
+    const ageRangeHidden = document.getElementById('writer_age_range');
     const legibilityInput = document.getElementById('legibility_score');
     const consentCheckbox = document.getElementById('consent_given');
     const submitBtn = document.getElementById('submitBtn');
@@ -30,58 +28,39 @@ document.addEventListener('DOMContentLoaded', function() {
     const validGenders = ['male', 'female', 'other'];
     const validLanguages = ['hebrew', 'other'];
 
-    // Validate individual field
-    function validateField(field, value, validOptions, errorMessage) {
-        if (!value || value === '') {
-            return { valid: false, error: errorMessage };
-        }
-
-        if (validOptions && !validOptions.includes(value)) {
-            return { valid: false, error: errorMessage };
-        }
-
-        return { valid: true };
-    }
-
     // Validate entire form
     function validateForm() {
         const errors = [];
 
-        // Validate decade
-        const decadeResult = validateField(
-            decadeSelect,
-            decadeSelect.value,
-            validDecades,
-            'יש לבחור עשור בו נכתב הטקסט'
-        );
-        if (!decadeResult.valid) errors.push(decadeResult.error);
+        // Validate decade (from hidden input, set by slider)
+        if (!decadeHidden || !decadeHidden.value || !validDecades.includes(decadeHidden.value)) {
+            errors.push('יש לבחור עשור בו נכתב הטקסט');
+        }
 
-        // Validate age range
-        const ageResult = validateField(
-            ageRangeSelect,
-            ageRangeSelect.value,
-            validAgeRanges,
-            'יש לבחור טווח גיל של הכותב'
-        );
-        if (!ageResult.valid) errors.push(ageResult.error);
+        // Validate age range (from hidden input, set by slider)
+        if (!ageRangeHidden || !ageRangeHidden.value || !validAgeRanges.includes(ageRangeHidden.value)) {
+            errors.push('יש לבחור טווח גיל של הכותב');
+        }
 
-        // Validate gender
-        const genderResult = validateField(
-            genderSelect,
-            genderSelect.value,
-            validGenders,
-            'יש לבחור מין'
-        );
-        if (!genderResult.valid) errors.push(genderResult.error);
+        // Validate gender (radio buttons)
+        const genderSelected = document.querySelector('input[name="writer_gender"]:checked');
+        if (!genderSelected || !validGenders.includes(genderSelected.value)) {
+            errors.push('יש לבחור מין');
+        }
 
-        // Validate language
-        const languageResult = validateField(
-            languageSelect,
-            languageSelect.value,
-            validLanguages,
-            'יש לבחור שפת אם'
-        );
-        if (!languageResult.valid) errors.push(languageResult.error);
+        // Validate language (radio buttons)
+        const languageSelected = document.querySelector('input[name="native_language"]:checked');
+        if (!languageSelected || !validLanguages.includes(languageSelected.value)) {
+            errors.push('יש לבחור שפת אם');
+        }
+
+        // If "other" language selected, check if text is provided
+        if (languageSelected && languageSelected.value === 'other') {
+            const otherLangInput = document.getElementById('native_language_other');
+            if (!otherLangInput || !otherLangInput.value.trim()) {
+                errors.push('יש לציין את שפת האם');
+            }
+        }
 
         // Validate legibility
         const legibility = parseInt(legibilityInput.value);
@@ -90,7 +69,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // Validate consent
-        if (!consentCheckbox.checked) {
+        if (!consentCheckbox || !consentCheckbox.checked) {
             errors.push('יש לאשר את תנאי השימוש');
         }
 
@@ -145,33 +124,6 @@ document.addEventListener('DOMContentLoaded', function() {
         errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    // Add visual feedback to invalid fields
-    function highlightInvalidFields(errors) {
-        // Reset all fields
-        [decadeSelect, ageRangeSelect, genderSelect, languageSelect, legibilityInput].forEach(field => {
-            if (field) {
-                field.style.borderColor = '';
-            }
-        });
-
-        // Highlight invalid fields
-        if (errors.includes('יש לבחור עשור בו נכתב הטקסט')) {
-            decadeSelect.style.borderColor = '#ef4444';
-        }
-        if (errors.includes('יש לבחור טווח גיל של הכותב')) {
-            ageRangeSelect.style.borderColor = '#ef4444';
-        }
-        if (errors.includes('יש לבחור מין')) {
-            genderSelect.style.borderColor = '#ef4444';
-        }
-        if (errors.includes('יש לבחור שפת אם')) {
-            languageSelect.style.borderColor = '#ef4444';
-        }
-        if (errors.some(e => e.includes('קריאות'))) {
-            legibilityInput.style.borderColor = '#ef4444';
-        }
-    }
-
     // Form submission
     metadataForm.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -182,7 +134,6 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!validation.valid) {
             // Show errors
             showErrors(validation.errors);
-            highlightInvalidFields(validation.errors);
             return false;
         }
 
@@ -198,25 +149,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Submit the form
         this.submit();
-    });
-
-    // Real-time validation on blur
-    [decadeSelect, ageRangeSelect, genderSelect, languageSelect].forEach(field => {
-        if (field) {
-            field.addEventListener('blur', function() {
-                if (this.value === '') {
-                    this.style.borderColor = '#ef4444';
-                } else {
-                    this.style.borderColor = '';
-                }
-            });
-
-            field.addEventListener('change', function() {
-                if (this.value !== '') {
-                    this.style.borderColor = '';
-                }
-            });
-        }
     });
 
     // Consent checkbox validation

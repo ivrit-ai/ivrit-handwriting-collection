@@ -160,9 +160,9 @@ class TestConfigValidLanguages:
 class TestConfigMaxFileSize:
     """Test MAX_FILE_SIZE configuration"""
 
-    def test_config_max_file_size_is_100mb(self):
-        """Test MAX_FILE_SIZE is 100MB"""
-        expected_size = 100 * 1024 * 1024
+    def test_config_max_file_size_is_25mb(self):
+        """Test MAX_FILE_SIZE is 25MB"""
+        expected_size = 25 * 1024 * 1024
         assert config.MAX_FILE_SIZE == expected_size
 
     def test_config_max_file_size_is_integer(self):
@@ -172,6 +172,15 @@ class TestConfigMaxFileSize:
     def test_config_max_file_size_is_positive(self):
         """Test MAX_FILE_SIZE is positive"""
         assert config.MAX_FILE_SIZE > 0
+
+    def test_config_max_request_size_is_200mb(self):
+        """Test MAX_REQUEST_SIZE is 200MB"""
+        expected_size = 200 * 1024 * 1024
+        assert config.MAX_REQUEST_SIZE == expected_size
+
+    def test_config_max_files_is_20(self):
+        """Test MAX_FILES is 20"""
+        assert config.MAX_FILES == 20
 
 
 class TestConfigAllowedExtensions:

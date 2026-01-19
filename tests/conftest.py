@@ -22,7 +22,7 @@ def app():
             "TESTING": True,
             "SECRET_KEY": "test-secret-key",
             "WTF_CSRF_ENABLED": False,  # Disable CSRF for testing
-            "MAX_CONTENT_LENGTH": 100 * 1024 * 1024,
+            "MAX_CONTENT_LENGTH": 200 * 1024 * 1024,
         }
     )
 
