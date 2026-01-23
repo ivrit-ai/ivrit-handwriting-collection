@@ -2,10 +2,11 @@
 File handling utilities for Hebrew Handwriting Collection Application
 """
 import os
+from typing import Union
 
 import magic
+from fastapi import UploadFile
 from PIL import Image
-from werkzeug.utils import secure_filename
 
 import config
 
@@ -86,12 +87,14 @@ def create_upload_directory(user_uuid: str, submission_uuid: str) -> str:
     return upload_dir
 
 
-def save_uploaded_file(file, user_uuid: str, submission_uuid: str, file_index: int):
+async def save_uploaded_file_async(
+    file: UploadFile, user_uuid: str, submission_uuid: str, file_index: int
+):
     """
-    Save an uploaded file to the filesystem
+    Save an uploaded file to the filesystem (async version for FastAPI)
 
     Args:
-        file: FileStorage object from Flask
+        file: UploadFile object from FastAPI
         user_uuid: User's deterministic UUID
         submission_uuid: UUID of the submission
         file_index: Index of this file in the submission
@@ -105,7 +108,7 @@ def save_uploaded_file(file, user_uuid: str, submission_uuid: str, file_index: i
             - mime_type
             - converted_filename (if HEIC converted)
     """
-    # Get original filename and secure it
+    # Get original filename and sanitize it
     original_filename = secure_filename(file.filename)
     file_ext = get_file_extension(original_filename)
 
@@ -117,7 +120,9 @@ def save_uploaded_file(file, user_uuid: str, submission_uuid: str, file_index: i
     file_path = os.path.join(upload_dir, stored_filename)
 
     # Save the file
-    file.save(file_path)
+    content = await file.read()
+    with open(file_path, "wb") as f:
+        f.write(content)
 
     # Get file size
     file_size = os.path.getsize(file_path)
@@ -143,6 +148,23 @@ def save_uploaded_file(file, user_uuid: str, submission_uuid: str, file_index: i
         "mime_type": mime_type,
         "converted_filename": converted_filename,
     }
+
+
+def secure_filename(filename: str) -> str:
+    """
+    Sanitize a filename to be safe for filesystem use.
+    Simple implementation that removes path separators and null bytes.
+    """
+    if not filename:
+        return ""
+    # Remove path components
+    filename = filename.replace("/", "_").replace("\\", "_")
+    # Remove null bytes
+    filename = filename.replace("\x00", "")
+    # Ensure it's not empty
+    if not filename or filename == ".":
+        filename = "unnamed"
+    return filename
 
 
 def convert_heic_to_jpg(heic_path: str, output_dir: str, file_index: int):
@@ -214,30 +236,31 @@ def validate_pdf(file_path):
         return False
 
 
-def validate_file_size(file):
+async def validate_file_size_async(file: UploadFile) -> bool:
     """
-    Check if file size is within limits
+    Check if file size is within limits (async version for FastAPI)
 
     Args:
-        file: FileStorage object
+        file: UploadFile object
 
     Returns:
         bool: True if file size is acceptable
     """
-    # Seek to end to get size
-    file.seek(0, os.SEEK_END)
-    size = file.tell()
-    file.seek(0)  # Reset position
+    # Read file to get size
+    content = await file.read()
+    size = len(content)
+    # Reset file position for later reading
+    await file.seek(0)
 
     return size <= config.MAX_FILE_SIZE
 
 
-def validate_uploaded_file(file):
+async def validate_uploaded_file_async(file: UploadFile) -> dict:
     """
-    Comprehensive validation of uploaded file
+    Comprehensive validation of uploaded file (async version for FastAPI)
 
     Args:
-        file: FileStorage object
+        file: UploadFile object
 
     Returns:
         dict: {
@@ -251,6 +274,54 @@ def validate_uploaded_file(file):
 
     # Check file extension
     if not allowed_file(file.filename):
+        return {"valid": False, "error": f"סוג קובץ לא נתמך: {file.filename}"}
+
+    # Check file size
+    if not await validate_file_size_async(file):
+        size_mb = config.MAX_FILE_SIZE / (1024 * 1024)
+        return {"valid": False, "error": f"הקובץ גדול מדי (מקסימום {size_mb} MB)"}
+
+    return {"valid": True}
+
+
+# Keep sync versions for backward compatibility if needed
+def validate_file_size(file) -> bool:
+    """
+    Check if file size is within limits (sync version)
+
+    Args:
+        file: File-like object with seek and tell methods
+
+    Returns:
+        bool: True if file size is acceptable
+    """
+    # Seek to end to get size
+    file.seek(0, os.SEEK_END)
+    size = file.tell()
+    file.seek(0)  # Reset position
+
+    return size <= config.MAX_FILE_SIZE
+
+
+def validate_uploaded_file(file) -> dict:
+    """
+    Comprehensive validation of uploaded file (sync version)
+
+    Args:
+        file: File-like object
+
+    Returns:
+        dict: {
+            'valid': bool,
+            'error': str (if not valid)
+        }
+    """
+    # Check if file exists
+    if not file or getattr(file, "filename", "") == "":
+        return {"valid": False, "error": "לא נבחר קובץ"}
+
+    # Check file extension
+    if not allowed_file(getattr(file, "filename", "")):
         return {"valid": False, "error": f"סוג קובץ לא נתמך: {file.filename}"}
 
     # Check file size

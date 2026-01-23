@@ -21,8 +21,8 @@ This application allows authenticated users to upload images of Hebrew handwriti
 
 ## Tech Stack
 
-- **Backend**: Python 3.8+ with Flask
-- **Authentication**: Google OAuth via Authlib
+- **Backend**: Python 3.8+ with FastAPI
+- **Authentication**: Google OAuth (manual implementation)
 - **Frontend**: Plain HTML5, CSS3, JavaScript (no framework)
 - **Storage**: JSON files (no database required)
 - **Image Processing**: Pillow, pillow-heif

@@ -6,7 +6,7 @@
     <title>{% block title %}{{ app_name }}{% endblock %}</title>
 
     <!-- CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}">
 
     <!-- Additional head content -->
     {% block head %}{% endblock %}
@@ -49,8 +49,8 @@
     </footer>
 
     <!-- JavaScript -->
-    <script src="{{ url_for('static', filename='js/upload.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/validation.js') }}"></script>
+    <script src="{{ url_for('static', path='js/upload.js') }}"></script>
+    <script src="{{ url_for('static', path='js/validation.js') }}"></script>
 
     <!-- Additional scripts -->
     {% block scripts %}{% endblock %}

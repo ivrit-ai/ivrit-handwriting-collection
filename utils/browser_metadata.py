@@ -1,16 +1,27 @@
 """
 Browser metadata capture utilities.
-Captures comprehensive browser information from Flask requests.
+Captures comprehensive browser information from FastAPI requests.
 """
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Optional
 
-from flask import request
+from fastapi import Request
 
 
-def capture_browser_metadata() -> dict[str, Any]:
+def capture_browser_metadata(
+    request: Request,
+    screen_width: Optional[str] = None,
+    screen_height: Optional[str] = None,
+    timezone: Optional[str] = None,
+) -> dict[str, Any]:
     """
-    Capture comprehensive browser metadata from the current Flask request.
+    Capture comprehensive browser metadata from the current FastAPI request.
+
+    Args:
+        request: FastAPI Request object
+        screen_width: Screen width from form data
+        screen_height: Screen height from form data
+        timezone: Client timezone from form data
 
     Returns:
         dict: Browser metadata including:
@@ -26,21 +37,18 @@ def capture_browser_metadata() -> dict[str, Any]:
     """
     metadata = {
         "timestamp": datetime.now(UTC).isoformat(),
-        "user_agent": request.headers.get("User-Agent", ""),
-        "ip_address": _get_client_ip(),
-        "accept_language": request.headers.get("Accept-Language", ""),
-        "referrer": request.referrer or "",
+        "user_agent": request.headers.get("user-agent", ""),
+        "ip_address": _get_client_ip(request),
+        "accept_language": request.headers.get("accept-language", ""),
+        "referrer": request.headers.get("referer", ""),
         "cookies_enabled": len(request.cookies) > 0,
-        "content_type": request.content_type or "",
+        "content_type": request.headers.get("content-type", ""),
         "method": request.method,
-        "endpoint": request.endpoint or "",
-        "url": request.url,
-        "device_type": _detect_device_type(request.headers.get("User-Agent", "")),
+        "url": str(request.url),
+        "device_type": _detect_device_type(request.headers.get("user-agent", "")),
     }
 
-    # Add screen size if sent via form data (from hidden fields)
-    screen_width = request.form.get("screen_width")
-    screen_height = request.form.get("screen_height")
+    # Add screen size if provided
     if screen_width and screen_height:
         try:
             metadata["screen_size"] = {
@@ -50,24 +58,29 @@ def capture_browser_metadata() -> dict[str, Any]:
         except ValueError:
             pass
 
-    # Add timezone if sent via form data
-    client_timezone = request.form.get("timezone")
-    if client_timezone:
-        metadata["timezone"] = client_timezone
+    # Add timezone if provided
+    if timezone:
+        metadata["timezone"] = timezone
 
     return metadata
 
 
-def _get_client_ip() -> str:
+def _get_client_ip(request: Request) -> str:
     """Get client IP, respecting proxy headers."""
     # Check for forwarded IP (when behind proxy/load balancer)
-    if request.headers.get("X-Forwarded-For"):
+    forwarded_for = request.headers.get("x-forwarded-for")
+    if forwarded_for:
         # Take the first IP in the chain (original client)
-        return request.headers.get("X-Forwarded-For").split(",")[0].strip()
-    elif request.headers.get("X-Real-IP"):
-        return request.headers.get("X-Real-IP")
-    else:
-        return request.remote_addr or ""
+        return forwarded_for.split(",")[0].strip()
+    
+    real_ip = request.headers.get("x-real-ip")
+    if real_ip:
+        return real_ip
+    
+    # Fall back to client host
+    if request.client:
+        return request.client.host
+    return ""
 
 
 def _detect_device_type(user_agent: str) -> str:
