@@ -41,6 +41,7 @@ def make_context(request: Request, **kwargs) -> dict:
 # Google OAuth constants (loaded from environment via dotenv in config.py)
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET")
+GOOGLE_REDIRECT_URI = os.environ.get("GOOGLE_REDIRECT_URI")
 
 # Required OAuth2 scopes for Google authentication
 REQUIRED_OAUTH_SCOPES = [
@@ -97,8 +98,8 @@ async def authorize(request: Request):
     if "next_url" not in request.session:
         request.session["next_url"] = "/"
 
-    # Build redirect URI
-    redirect_uri = str(request.url_for("auth.authorized"))
+    # Use configured redirect URI (not dynamic url_for to avoid proxy issues)
+    redirect_uri = GOOGLE_REDIRECT_URI
 
     # Build Google OAuth URL using v2 endpoints
     params = {
@@ -145,8 +146,8 @@ async def authorized(
             make_context(request, errors=["Invalid state parameter"]),
         )
 
-    # Build redirect URI (must match the one used in authorize)
-    redirect_uri = str(request.url_for("auth.authorized"))
+    # Use configured redirect URI (must match the one used in authorize)
+    redirect_uri = GOOGLE_REDIRECT_URI
 
     try:
         # Exchange code for access token using v2 endpoint

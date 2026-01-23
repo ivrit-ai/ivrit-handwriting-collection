@@ -51,7 +51,12 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title=config.APP_NAME, version=config.APP_VERSION)
 
 # Add session middleware
-app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=config.SECRET_KEY,
+    https_only=not config.DEBUG,  # Secure cookies in production
+    same_site="lax",  # CSRF protection
+)
 
 # Mount static files if directory exists
 static_dir = os.path.join(config.BASE_DIR, "static")
