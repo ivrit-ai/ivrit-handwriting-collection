@@ -218,6 +218,17 @@ section.compact {
 }
 
 /* ============================================
+   STATISTICS BOX
+   ============================================ */
+
+.stats-section {
+    background: transparent;
+    padding: 0;
+    margin-bottom: 0;
+    box-shadow: none;
+}
+
+/* ============================================
    GUIDELINES
    ============================================ */
 

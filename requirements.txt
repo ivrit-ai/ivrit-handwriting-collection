@@ -19,6 +19,7 @@ pillow-heif==0.13.0
 
 # PDF Processing
 PyPDF2==3.0.1
+PyMuPDF>=1.24.0
 
 # Form Handling
 python-multipart>=0.0.6

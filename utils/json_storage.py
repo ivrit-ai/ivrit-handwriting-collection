@@ -145,6 +145,123 @@ def get_submission_by_uuid(submission_uuid: str) -> dict[str, Any] | None:
     return None
 
 
+# ============================================
+# Statistics Cache
+# ============================================
+
+# Global cache for upload statistics
+_stats_cache: dict[str, int] = {
+    "total_contributors": 0,
+    "total_pages": 0,
+}
+_known_contributors: set[str] = set()  # Track known user_uuids
+_stats_initialized: bool = False
+
+
+def _count_pages_in_file(filepath: str) -> int:
+    """Count pages in a single file (1 for images, actual count for PDFs)."""
+    import fitz  # PyMuPDF
+
+    ext = os.path.splitext(filepath)[1].lower()
+
+    if ext in {".jpg", ".jpeg", ".png", ".heic"}:
+        return 1
+    elif ext == ".pdf":
+        try:
+            with fitz.open(filepath) as pdf:
+                return pdf.page_count
+        except Exception:
+            return 1
+    return 0
+
+
+def init_upload_statistics() -> dict[str, int]:
+    """
+    Initialize statistics by scanning all uploads. Call once on server startup.
+
+    Returns:
+        dict with 'total_contributors' and 'total_pages' counts
+    """
+    global _stats_cache, _known_contributors, _stats_initialized
+
+    uploads_dir = config.UPLOAD_FOLDER
+    total_contributors = 0
+    total_pages = 0
+    known_contributors = set()
+
+    if os.path.exists(uploads_dir):
+        # Count user directories (contributors)
+        for user_uuid in os.listdir(uploads_dir):
+            user_dir = os.path.join(uploads_dir, user_uuid)
+            if not os.path.isdir(user_dir):
+                continue
+
+            total_contributors += 1
+            known_contributors.add(user_uuid)
+
+            # Count pages in each submission
+            for submission_uuid in os.listdir(user_dir):
+                submission_dir = os.path.join(user_dir, submission_uuid)
+                if not os.path.isdir(submission_dir):
+                    continue
+
+                for filename in os.listdir(submission_dir):
+                    filepath = os.path.join(submission_dir, filename)
+                    if os.path.isfile(filepath):
+                        total_pages += _count_pages_in_file(filepath)
+
+    _stats_cache = {
+        "total_contributors": total_contributors,
+        "total_pages": total_pages,
+    }
+    _known_contributors = known_contributors
+    _stats_initialized = True
+
+    return _stats_cache.copy()
+
+
+def update_statistics_for_submission(
+    user_uuid: str, files_metadata: list[dict], submission_dir: str
+) -> None:
+    """
+    Update statistics after a new submission. Call after saving files.
+
+    Args:
+        user_uuid: The user's UUID
+        files_metadata: List of file metadata dicts with 'stored_filename'
+        submission_dir: Path to the submission directory
+    """
+    global _stats_cache, _known_contributors
+
+    if not _stats_initialized:
+        init_upload_statistics()
+        return
+
+    # Check if this is a new contributor
+    if user_uuid not in _known_contributors:
+        _stats_cache["total_contributors"] += 1
+        _known_contributors.add(user_uuid)
+
+    # Count pages in the new files
+    for file_info in files_metadata:
+        filepath = os.path.join(submission_dir, file_info["stored_filename"])
+        if os.path.isfile(filepath):
+            _stats_cache["total_pages"] += _count_pages_in_file(filepath)
+
+
+def get_upload_statistics() -> dict[str, int]:
+    """
+    Get cached statistics about uploads.
+
+    Returns:
+        dict with 'total_contributors' and 'total_pages' counts
+    """
+    if not _stats_initialized:
+        return init_upload_statistics()
+
+    return _stats_cache.copy()
+
+
 def get_submission_for_user(user_uuid: str, submission_uuid: str) -> dict[str, Any] | None:
     """
     Get a specific submission for a user.

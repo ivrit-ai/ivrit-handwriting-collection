@@ -4,6 +4,15 @@
 
 {% block content %}
 <div class="upload-page">
+    <!-- Statistics Box -->
+    <section class="stats-section">
+        <div class="stats-box stats-box-text" style="background: #fffefb; border: 2px solid #ffe066; border-radius: 14px; padding: 1.4em 1.8em; box-shadow: 0 2px 16px 0 rgba(255,210,78,0.12); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5em;">
+            <span class="stats-coherent-text" style="color: #a07900; font-weight: bold; font-size: 1.28em; letter-spacing: 0.025em;">
+                🌟 הצטרפו למאמץ! עד כה נתרמו <span style="color: #ff9800;">{{ total_pages }}</span> עמודים על ידי <span style="color: #333;">{{ total_contributors }}</span> תורמות ותורמים 🌟
+            </span>
+        </div>
+    </section>
+
     <!-- Introduction -->
     <section class="intro-section compact">
         <p class="intro-text">
@@ -18,7 +27,9 @@
             <div class="guidelines-content">
                 <p><strong>מה להעלות:</strong> דפים שלמים בכתב יד עברי - מחברות, מכתבים, מתכונים, הערות</p>
                 <p><strong>כמות מומלצת:</strong> 10-20 דפים לכל כותב</p>
-                <p><strong>איכות:</strong> תאורה טובה, דף שטוח, תמונה חדה</p>
+                <p>
+                    <strong>איכות מומלצת:</strong> לקבלת תוצאות מיטביות, יש לוודא תאורה אחידה וללא צלליות. יש לצלם או לסרוק את הדף במלואו בזווית ישרה כך שהטקסט לא יופיע מעוות או נטוי. רזולוציה מומלצת היא לפחות 300 DPI לסריקה, ובצילום – תמונה חדה וממוקדת. לנסות להקפיד על כך שהדף יהיה שטוח ככל האפשר ללא קיפולים או קמטים.
+                </p>
                 <p class="warning-text">⚠️ אל תעלו מידע רגיש או אישי</p>
             </div>
         </details>

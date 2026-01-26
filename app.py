@@ -9,19 +9,26 @@ import secrets
 import shutil
 import tempfile
 import uuid
-from typing import List
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile, status
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 import config
-from routes.auth import get_current_user, init_oauth, router as auth_router
+from routes.auth import get_current_user, init_oauth
+from routes.auth import router as auth_router
 from utils.browser_metadata import capture_browser_metadata
 from utils.file_handler import validate_uploaded_file_async
-from utils.json_storage import create_submission_directory, get_submission_by_uuid, save_desc_json
+from utils.json_storage import (
+    create_submission_directory,
+    get_submission_by_uuid,
+    get_upload_statistics,
+    init_upload_statistics,
+    save_desc_json,
+    update_statistics_for_submission,
+)
 from utils.user_uuid import email_to_user_uuid
 from utils.validators import validate_form_data
 
@@ -39,6 +46,7 @@ def validate_csrf_token(session: dict, token: str) -> bool:
     if not expected or not token:
         return False
     return hmac.compare_digest(expected, token)
+
 
 # Configure logging
 logging.basicConfig(
@@ -82,6 +90,7 @@ def make_context(request: Request, **kwargs) -> dict:
     context.update(kwargs)
     return context
 
+
 # Initialize Google OAuth (skip if OAuth not configured)
 if config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET:
     init_oauth()
@@ -90,19 +99,34 @@ if config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET:
 app.include_router(auth_router)
 
 
+@app.on_event("startup")
+async def startup_event():
+    """Initialize statistics cache on server startup."""
+    stats = init_upload_statistics()
+    logger.info(
+        f"Statistics initialized: {stats['total_contributors']} contributors, {stats['total_pages']} pages"
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request, user_email: str = Depends(get_current_user)):
     """Landing page with upload interface"""
+    stats = get_upload_statistics()
     return templates.TemplateResponse(
         "index.html",
-        make_context(request, license_url=config.LICENSE_URL),
+        make_context(
+            request,
+            license_url=config.LICENSE_URL,
+            total_contributors=stats["total_contributors"],
+            total_pages=stats["total_pages"],
+        ),
     )
 
 
 @app.post("/upload", response_class=HTMLResponse)
 async def upload(
     request: Request,
-    files: List[UploadFile] = File(..., alias="files[]"),
+    files: list[UploadFile] = File(..., alias="files[]"),
     user_email: str = Depends(get_current_user),
 ):
     """Handle file uploads and show metadata form"""
@@ -321,6 +345,9 @@ async def submit(
         )
         logger.info(f"Saved desc.json for submission {submission_uuid}")
 
+        # Update statistics cache incrementally
+        update_statistics_for_submission(user_uuid, files_metadata, submission_dir)
+
         # Clean up temp directory
         try:
             shutil.rmtree(temp_dir)
@@ -395,7 +422,9 @@ async def file_too_large(request: Request, exc):
     max_size_mb = config.MAX_FILE_SIZE / (1024 * 1024)
     return templates.TemplateResponse(
         "error.html",
-        make_error_context(request, errors=[f"הקובץ גדול מדי. הגודל המקסימלי המותר הוא {max_size_mb} MB"]),
+        make_error_context(
+            request, errors=[f"הקובץ גדול מדי. הגודל המקסימלי המותר הוא {max_size_mb} MB"]
+        ),
         status_code=413,
     )
 

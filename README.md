@@ -162,6 +162,29 @@ For contributing or development:
    ruff check . --fix
    ```
 
+### Running Locally Without Google OAuth
+
+For quick local testing without setting up Google OAuth credentials:
+
+1. **Install dependencies**
+   ```bash
+   uv pip install -r requirements.txt
+   ```
+
+2. **On Windows only** - Install python-magic binaries:
+   ```bash
+   uv pip install python-magic-bin
+   ```
+
+3. **Run with local auth bypass**
+   ```bash
+   FLASK_ENV=development TS_USER_EMAIL=local@test.com uv run -- python -m uvicorn app:app --host 127.0.0.1 --port 8120 --reload
+   ```
+
+4. **Open your browser** at http://127.0.0.1:8120
+
+This bypasses Google OAuth and uses `local@test.com` as the authenticated user.
+
 ## Configuration
 
 Edit `config.py` or set environment variables:
