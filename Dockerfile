@@ -12,4 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port $XHOST_HTTP_PORT"]
+# The TLS-terminating proxy reaches the container from the pod network, not
+# loopback, so its X-Forwarded-* headers must be trusted explicitly. Without
+# this url_for() builds http:// URLs and browsers block the stylesheet.
+CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port $XHOST_HTTP_PORT --proxy-headers --forwarded-allow-ips='*'"]
