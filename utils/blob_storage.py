@@ -10,6 +10,7 @@ from functools import lru_cache
 from typing import Any, BinaryIO
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import ClientError
 
 # The gateway answers reads for missing objects with either of these, since it
@@ -25,6 +26,9 @@ def client():
         aws_access_key_id=os.environ["S3_ACCESS_KEY_ID"],
         aws_secret_access_key=os.environ["S3_SECRET_ACCESS_KEY"],
         region_name=os.environ.get("S3_REGION", "us-east-1"),
+        # The gateway rejects UploadPart requests carrying the CRC32 checksum
+        # that botocore adds by default, which breaks every multipart upload.
+        config=Config(request_checksum_calculation="when_required"),
     )
 
 
