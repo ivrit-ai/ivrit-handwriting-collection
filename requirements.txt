@@ -27,6 +27,9 @@ python-multipart>=0.0.6
 # File Type Detection (Windows-compatible)
 python-magic
 
+# Object Storage
+boto3>=1.34.0
+
 # Utilities
 python-dateutil==2.8.2
 

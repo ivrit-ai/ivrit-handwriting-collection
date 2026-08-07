@@ -82,6 +82,7 @@ def init_oauth():
 async def login(request: Request):
     """Login page"""
     return templates.TemplateResponse(
+        request,
         "login.html",
         make_context(request, license_url=config.LICENSE_URL),
     )
@@ -127,6 +128,7 @@ async def authorized(
     if error:
         logger.warning(f"OAuth error: {error}")
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=[f"Access denied: {error}"]),
         )
@@ -134,6 +136,7 @@ async def authorized(
     if not code or not state:
         logger.warning("Missing authorization code or state")
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=["Missing authorization code or state"]),
         )
@@ -142,6 +145,7 @@ async def authorized(
     if state != request.session.get("oauth_state"):
         logger.warning("Invalid state parameter")
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=["Invalid state parameter"]),
         )
@@ -168,6 +172,7 @@ async def authorized(
                     error_message = token_data.get("error_description", "Unknown error")
                     logger.error(f"Token exchange failed: {error_message}")
                     return templates.TemplateResponse(
+                        request,
                         "error.html",
                         make_context(request, errors=[f"Token exchange failed: {error_message}"]),
                     )
@@ -184,6 +189,7 @@ async def authorized(
                     # Clean up OAuth state
                     request.session.pop("oauth_state", None)
                     return templates.TemplateResponse(
+                        request,
                         "error.html",
                         make_context(request, errors=["נדרשות הרשאות נוספות. אנא נסה שוב ואשר את כל ההרשאות."]),
                     )
@@ -215,6 +221,7 @@ async def authorized(
     except Exception as e:
         logger.exception(f"Authentication failed: {e}")
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=[f"Authentication failed: {str(e)}"]),
         )

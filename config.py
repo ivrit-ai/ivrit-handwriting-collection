@@ -29,12 +29,6 @@ MAX_REQUEST_SIZE = 200 * 1024 * 1024  # 200 MB total request size
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".heic", ".pdf"}
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/heic", "image/heif", "application/pdf"}
 
-# Directory paths
-UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
-
-# Ensure directories exist
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-
 # Form validation constants
 VALID_DECADES = [
     "after_2020",

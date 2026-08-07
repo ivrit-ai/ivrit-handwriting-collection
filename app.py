@@ -6,9 +6,8 @@ import hmac
 import logging
 import os
 import secrets
-import shutil
-import tempfile
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile, status
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -19,18 +18,27 @@ from starlette.middleware.sessions import SessionMiddleware
 import config
 from routes.auth import get_current_user, init_oauth
 from routes.auth import router as auth_router
+from utils import blob_storage
 from utils.browser_metadata import capture_browser_metadata
-from utils.file_handler import validate_uploaded_file_async
+from utils.file_handler import (
+    count_pages,
+    get_file_extension,
+    get_mime_type,
+    secure_filename,
+    validate_uploaded_file_async,
+)
 from utils.json_storage import (
-    create_submission_directory,
-    get_submission_by_uuid,
+    get_submission_for_user,
     get_upload_statistics,
-    init_upload_statistics,
     save_desc_json,
     update_statistics_for_submission,
 )
 from utils.user_uuid import email_to_user_uuid
 from utils.validators import validate_form_data
+
+# Staging area for files awaiting the metadata form, cleared on submit
+TEMP_PREFIX = ".tmp/"
+STAGING_TTL = timedelta(hours=24)
 
 
 def generate_csrf_token(session: dict) -> str:
@@ -50,7 +58,7 @@ def validate_csrf_token(session: dict, token: str) -> bool:
 
 # Configure logging
 logging.basicConfig(
-    level=logging.DEBUG,
+    level=os.environ.get("LOG_LEVEL", "INFO").upper(),
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger(__name__)
@@ -99,13 +107,16 @@ if config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET:
 app.include_router(auth_router)
 
 
-@app.on_event("startup")
-async def startup_event():
-    """Initialize statistics cache on server startup."""
-    stats = init_upload_statistics()
-    logger.info(
-        f"Statistics initialized: {stats['total_contributors']} contributors, {stats['total_pages']} pages"
-    )
+def sweep_abandoned_staging() -> None:
+    """Drop files staged by uploads that never reached the submit step."""
+    cutoff = datetime.now(UTC) - STAGING_TTL
+    for obj in blob_storage.list_objects(TEMP_PREFIX):
+        if obj["LastModified"] < cutoff:
+            try:
+                blob_storage.delete(obj["Key"])
+                logger.info(f"Swept abandoned staged object: {obj['Key']}")
+            except Exception as e:
+                logger.warning(f"Failed to sweep staged object {obj['Key']}: {e}")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -113,6 +124,7 @@ async def index(request: Request, user_email: str = Depends(get_current_user)):
     """Landing page with upload interface"""
     stats = get_upload_statistics()
     return templates.TemplateResponse(
+        request,
         "index.html",
         make_context(
             request,
@@ -136,6 +148,7 @@ async def upload(
     if not files or len(files) == 0 or (len(files) == 1 and files[0].filename == ""):
         logger.warning("No files in request")
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=["לא נבחרו קבצים להעלאה"]),
         )
@@ -156,42 +169,58 @@ async def upload(
 
     if errors:
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=errors),
         )
 
     if not validated_files:
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=["לא נמצאו קבצים תקינים"]),
         )
 
-    # Create a temporary upload ID and directory
-    temp_upload_id = str(uuid.uuid4())
-    temp_dir = os.path.join(tempfile.gettempdir(), "ocr_uploads", temp_upload_id)
-    os.makedirs(temp_dir, exist_ok=True)
-    logger.info(f"Created temp directory: {temp_dir}")
+    sweep_abandoned_staging()
 
-    # Save files to temp directory
+    # Stage files in the object store until the metadata form is submitted
+    temp_upload_id = str(uuid.uuid4())
+    staged = []
     file_names = []
+
     for idx, file in enumerate(validated_files):
-        temp_path = os.path.join(temp_dir, f"{idx}_{file.filename}")
+        original_filename = secure_filename(file.filename)
+        file_ext = get_file_extension(original_filename)
+        stored_filename = f"{idx}{file_ext}"
+
         content = await file.read()
-        with open(temp_path, "wb") as f:
-            f.write(content)
+        blob_storage.put_bytes(f"{TEMP_PREFIX}{temp_upload_id}/{stored_filename}", content)
+
+        staged.append(
+            {
+                "original_filename": original_filename,
+                "stored_filename": stored_filename,
+                "file_extension": file_ext,
+                "file_size": len(content),
+                "mime_type": get_mime_type(content),
+                "page_count": count_pages(content, file_ext),
+                "converted_filename": None,
+            }
+        )
         file_names.append(file.filename)
-        logger.debug(f"Saved temp file: {temp_path}")
+        logger.debug(f"Staged file: {stored_filename} ({len(content)} bytes)")
+
+    blob_storage.put_json(f"{TEMP_PREFIX}{temp_upload_id}/meta.json", staged)
 
     # Store temp upload info in session
     request.session["temp_upload_id"] = temp_upload_id
     request.session["file_count"] = len(validated_files)
     request.session["file_names"] = file_names
 
-    logger.info(
-        f"Upload complete: {len(validated_files)} files saved to temp, upload_id={temp_upload_id}"
-    )
+    logger.info(f"Upload complete: {len(validated_files)} files staged, upload_id={temp_upload_id}")
 
     return templates.TemplateResponse(
+        request,
         "form.html",
         make_context(
             request,
@@ -241,6 +270,7 @@ async def submit(
     if not validation["valid"]:
         logger.warning(f"Form validation failed: {validation['errors']}")
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=validation["errors"]),
         )
@@ -254,30 +284,19 @@ async def submit(
     if not temp_upload_id:
         logger.error("No temp_upload_id in session")
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=["לא נמצאו קבצים להעלאה. אנא התחל מחדש."]),
         )
 
-    # Check temp directory exists
-    temp_dir = os.path.join(tempfile.gettempdir(), "ocr_uploads", temp_upload_id)
-    if not os.path.exists(temp_dir):
-        logger.error(f"Temp directory not found: {temp_dir}")
+    staged = blob_storage.get_json(f"{TEMP_PREFIX}{temp_upload_id}/meta.json")
+
+    if not staged:
+        logger.error(f"Staged upload not found: {temp_upload_id}")
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=["הקבצים פגו תוקף. אנא העלה מחדש."]),
-        )
-
-    # Get list of temp files
-    temp_files = sorted(
-        [f for f in os.listdir(temp_dir) if os.path.isfile(os.path.join(temp_dir, f))]
-    )
-    logger.debug(f"Temp files found: {temp_files}")
-
-    if not temp_files:
-        logger.error("No files in temp directory")
-        return templates.TemplateResponse(
-            "error.html",
-            make_context(request, errors=["לא נמצאו קבצים להעלאה"]),
         )
 
     # Generate submission UUID
@@ -297,47 +316,25 @@ async def submit(
     )
 
     try:
-        # Create submission directory
-        submission_dir = create_submission_directory(user_uuid, submission_uuid)
-        logger.debug(f"Created submission directory: {submission_dir}")
+        # Determined before the copy, while the user's prefix is still empty
+        new_contributor = not blob_storage.prefix_exists(f"{user_uuid}/")
 
-        # Move files from temp to final location and collect metadata
+        # Promote staged objects to their permanent keys
         files_metadata = []
 
-        for file_index, temp_filename in enumerate(temp_files):
-            temp_path = os.path.join(temp_dir, temp_filename)
-
-            # Extract original filename (remove index prefix)
-            original_filename = (
-                temp_filename.split("_", 1)[1] if "_" in temp_filename else temp_filename
+        for item in staged:
+            stored_filename = item["stored_filename"]
+            blob_storage.copy(
+                f"{TEMP_PREFIX}{temp_upload_id}/{stored_filename}",
+                f"{user_uuid}/{submission_uuid}/{stored_filename}",
             )
-            file_ext = os.path.splitext(original_filename)[1].lower()
-
-            # Final filename: {index}{ext}
-            stored_filename = f"{file_index}{file_ext}"
-            final_path = os.path.join(submission_dir, stored_filename)
-
-            # Move file
-            shutil.move(temp_path, final_path)
-            logger.debug(f"Moved file: {temp_path} -> {final_path}")
-
-            # Get file info
-            file_size = os.path.getsize(final_path)
-
-            files_metadata.append(
-                {
-                    "original_filename": original_filename,
-                    "stored_filename": stored_filename,
-                    "file_extension": file_ext,
-                    "file_size": file_size,
-                    "mime_type": None,  # Could add mime detection if needed
-                    "converted_filename": None,
-                }
-            )
+            files_metadata.append(item)
+            logger.debug(f"Stored file: {user_uuid}/{submission_uuid}/{stored_filename}")
 
         # Save desc.json with all metadata
         save_desc_json(
-            submission_dir=submission_dir,
+            user_uuid=user_uuid,
+            submission_uuid=submission_uuid,
             user_email=user_email,
             form_metadata=form_data,
             files_metadata=files_metadata,
@@ -345,15 +342,17 @@ async def submit(
         )
         logger.info(f"Saved desc.json for submission {submission_uuid}")
 
-        # Update statistics cache incrementally
-        update_statistics_for_submission(user_uuid, files_metadata, submission_dir)
+        update_statistics_for_submission(
+            new_contributor=new_contributor,
+            pages_added=sum(f.get("page_count", 0) for f in files_metadata),
+        )
 
-        # Clean up temp directory
-        try:
-            shutil.rmtree(temp_dir)
-            logger.debug(f"Removed temp directory: {temp_dir}")
-        except Exception as e:
-            logger.warning(f"Failed to remove temp directory: {e}")
+        # Clean up staged objects
+        for key in blob_storage.list_keys(f"{TEMP_PREFIX}{temp_upload_id}/"):
+            try:
+                blob_storage.delete(key)
+            except Exception as e:
+                logger.warning(f"Failed to remove staged object {key}: {e}")
 
         # Clear session data
         request.session.pop("temp_upload_id", None)
@@ -371,6 +370,7 @@ async def submit(
     except Exception as e:
         logger.exception(f"Error during submission: {e}")
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=[f"שגיאה בשמירת הנתונים: {str(e)}"]),
         )
@@ -383,16 +383,17 @@ async def confirmation(
     user_email: str = Depends(get_current_user),
 ):
     """Show confirmation page after successful submission"""
-    # Load submission from JSON
-    submission = get_submission_by_uuid(submission_uuid)
+    submission = get_submission_for_user(email_to_user_uuid(user_email), submission_uuid)
 
     if not submission:
         return templates.TemplateResponse(
+            request,
             "error.html",
             make_context(request, errors=["ההגשה לא נמצאה"]),
         )
 
     return templates.TemplateResponse(
+        request,
         "confirmation.html",
         make_context(
             request,
@@ -421,6 +422,7 @@ async def file_too_large(request: Request, exc):
     """Handle file too large error"""
     max_size_mb = config.MAX_FILE_SIZE / (1024 * 1024)
     return templates.TemplateResponse(
+        request,
         "error.html",
         make_error_context(
             request, errors=[f"הקובץ גדול מדי. הגודל המקסימלי המותר הוא {max_size_mb} MB"]
@@ -433,6 +435,7 @@ async def file_too_large(request: Request, exc):
 async def internal_error(request: Request, exc):
     """Handle internal server error"""
     return templates.TemplateResponse(
+        request,
         "error.html",
         make_error_context(request, errors=["אירעה שגיאה פנימית. אנא נסה שוב מאוחר יותר."]),
         status_code=500,
@@ -443,6 +446,7 @@ async def internal_error(request: Request, exc):
 async def not_found(request: Request, exc):
     """Handle page not found"""
     return templates.TemplateResponse(
+        request,
         "error.html",
         make_error_context(request, errors=["העמוד לא נמצא"]),
         status_code=404,
