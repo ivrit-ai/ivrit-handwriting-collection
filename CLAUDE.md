@@ -34,6 +34,31 @@ requires the console's external-access toggle to be on.
   `S3_REGION` - Object store holding submissions
 - `LOG_LEVEL` - Defaults to `INFO`; `DEBUG` also turns on botocore's very
   verbose request logging
+- `AWS_REPLICATION_BUCKET` - Destination AWS bucket (production:
+  `ocr-raw-donated`)
+- `AWS_REPLICATION_REGION` - Destination region (defaults to `eu-north-1`)
+- `AWS_REPLICATION_ACCESS_KEY_ID`, `AWS_REPLICATION_SECRET_ACCESS_KEY` - AWS
+  IAM credentials; store these as xhostd secrets, not plain variables
+
+When all three required AWS replication settings are present, a background
+worker scans completed submissions on startup and every five minutes. It copies
+missing objects to AWS, never overwrites existing objects, and verifies their
+contents using SHA-256 before recording a marker under `.aws-replicated/` in
+the xhostd bucket. Failed copies remain in xhostd and are retried. The source
+objects are never deleted. Existing matching AWS objects are verified on the
+first scan, which can take time and incur transfer costs. Markers prevent
+subsequent scans from rechecking objects deleted or modified in AWS.
+
+The AWS IAM identity needs `s3:ListBucket` on the destination bucket and
+`s3:GetObject` and `s3:PutObject` on its objects. Failures and conflicts are
+logged. If AWS settings are missing, replication is disabled and a warning is
+logged; submissions continue to be stored in xhostd.
+Each scan logs checked, already verified, newly verified and failed submission
+counts and duration. Its latest result is stored in
+`.aws-replication-status.json` in the xhostd bucket, including scan timestamps,
+counts and a sanitized error category. An incomplete scan's counts are partial;
+the record cannot be updated if xhostd storage itself is unavailable. A stale
+record may indicate that the worker has stopped. No external alert is configured.
 
 ### Common Issues
 

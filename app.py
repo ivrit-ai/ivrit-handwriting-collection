@@ -2,11 +2,13 @@
 Hebrew Handwriting Collection Web Application
 Main FastAPI application
 """
+import asyncio
 import hmac
 import logging
 import os
 import secrets
 import uuid
+from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile, status
@@ -18,7 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 import config
 from routes.auth import get_current_user, init_oauth
 from routes.auth import router as auth_router
-from utils import blob_storage
+from utils import aws_replication, blob_storage
 from utils.browser_metadata import capture_browser_metadata
 from utils.file_handler import (
     count_pages,
@@ -63,8 +65,20 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = asyncio.create_task(aws_replication.replication_worker())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+
 # Initialize FastAPI app
-app = FastAPI(title=config.APP_NAME, version=config.APP_VERSION)
+app = FastAPI(title=config.APP_NAME, version=config.APP_VERSION, lifespan=lifespan)
 
 # Add session middleware
 app.add_middleware(
